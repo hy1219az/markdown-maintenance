@@ -13,13 +13,13 @@
 | context engineering（注意の予算、just-in-time 取得） | Anthropic 技術記事「Effective context engineering for AI agents」（2025） | unit-27 | 文脈に何を持たせるかの判断 |
 | context poisoning／confusion | Drew Breunig「How Long Contexts Fail」（2025） | unit-27 | ノイズの失敗分類 |
 | SSOT／ADR の superseded 状態 | ドキュメント管理の確立した実践 | unit-27、AGENTS.md の差し替え作法 | 正本の一元化と旧決定の扱い |
-| toil の定義（6属性） | Google SRE Book 第5章「Eliminating Toil」 | 基盤運用スキル Part 9（機械化監査） | 機械化候補の判定 |
+| toil の定義（6属性） | Google SRE Book 第5章「Eliminating Toil」 | reference/audit-guide.md（機械化監査） | 機械化候補の判定 |
 | ソフトウェア進化の法則（第2・第7法則） | Lehman & Belady（1974〜1996） | unit-14 | 監査の根拠、複雑性の増大の検出 |
 | ソフトウェアの老化（理由の喪失） | Parnas（1994） | unit-04 | 決定の理由の引き継ぎ |
-| ドキュメントの4分類 | Diátaxis | unit-18、基盤運用スキル Part 9（スキル監査） | 文書の型の混在の検出 |
+| ドキュメントの4分類 | Diátaxis | unit-18、reference/audit-guide.md（スキル監査） | 文書の型の混在の検出 |
 | データ品質の4次元 | Wang & Strong（1996） | unit-03 | メモリ照合の観点 |
 | 記憶の想起スコア（新しさ・重要性・関連性） | Park et al.「Generative Agents」（2023） | unit-04 | 残す／詳細へ寄せる選別 |
-| 完了の定義・検証の作法 | デジタル庁ガイドブック DS-930 | 作業全般（AGENTS.md、基盤運用スキル Part 1） | 完了と検証の判定 |
+| 完了の定義・検証の作法 | デジタル庁ガイドブック DS-930 | 作業全般（AGENTS.md、reference/audit-guide.md「検証の作法」） | 完了と検証の判定 |
 
 ## 手順
 

@@ -9,7 +9,7 @@
 - 過去の履歴は一切編集しない：実施記録、日次メモリの過去分、台帳の md 形（rotation-ledger.md、bastion_notes.md 等）、過去の設計・検証の記録、self_improvement の NOTES.md、goals 配下の記録類。
 - 1ファイル内に履歴部分と現行部分が混在する場合は現行部分だけを対象にする。境界の判断が割れるファイル・部分は対象外として扱い、その旨を当日の報告に残す。
 - プラットフォーム生成物（~/dreams/alignment/derived/ 等）と PROACTIVE_PREFERENCES.md（ランタイム管理）は直接編集しない。
-- skill.yaml／connector.yaml に `skill_improvement.managed: true` のある文書は、対象から除外する。内容の主たる書き手は Skill improvement ジョブであり、こちらで圧縮してもジョブの維持で戻り得るため、書き手の競合と労力の重なりを断つ。managed の指定は各文書の yaml で都度確認し、指定が増えた文書はその時点で対象から外す。
+- skill.yaml／connector.yaml に `skill_improvement.managed: true` のある文書は、対象から除外する。内容の主たる書き手は Skill improvement ジョブであり（unit-31「プラットフォームとの分担」）、こちらで圧縮してもジョブの維持で戻り得るため、書き手の競合と労力の重なりを断つ。managed の指定は各文書の yaml で都度確認し、指定が増えた文書はその時点で対象から外す。
 
 ### プラットフォーム自動生成との対応（圧縮基準の前提）
 

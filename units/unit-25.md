@@ -5,4 +5,4 @@
 2. 圧縮・再構成・移管では、詳細は Muse 公式ドキュメントの detail files の置き場（~/memory/topics/ 等）へ置き、本体には要約＋参照を残し、末尾の Detail Files に列挙する
 3. 完了条件を満たせない場合は、その時点で未達として報告する。黙って原文へ戻して終了したり、報告を省いたりしない
 4. 削除・初期化など不可逆な操作の指示は、対象範囲の解釈が複数あり得る場合、広い解釈で実行しない。最も狭い解釈を採るか、実行前に範囲を確認する（2026-12-19に「新設したmdを消せ」を「常設ファイルを初期状態へ戻せ」と読み違えた実発を受けた型）
-5. プラットフォームが維持する文書（MEMORY.md、USER.md、~/memory/topics/、~/memory/people/・groups、ALIGNMENT_SYNTHESIS.md、skill_improvement.managed なスキル／コネクタ文書）の再構成は、各ジョブが主たる書き手として担う。本観点の圧縮・再構成はこちらの文書（AGENTS.md・SOUL.md・TOOLS.md 等）に適用し、プラットフォーム文書については検出と報告に留める（2026-12-20、分担調整）
+5. プラットフォームが維持する文書（MEMORY.md、USER.md、~/memory/topics/、~/memory/people/・groups、ALIGNMENT_SYNTHESIS.md、skill_improvement.managed なスキル／コネクタ文書）の再構成は、各ジョブが主たる書き手として担う。本観点の圧縮・再構成はこちらの文書（AGENTS.md・SOUL.md・TOOLS.md 等）に適用し、プラットフォーム文書については検出と報告に留める（2026-12-20、unit-31 の分担調整）

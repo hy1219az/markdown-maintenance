@@ -1,0 +1,5 @@
+name: "markdown_maintenance"
+title: "メンテナンス"
+description: "Muse が変更できるもの全てのメンテナンス手順の正本。日次の明文化（その日の指示・決定の正本への反映）、週次の全ファイル監査、月次の全量書き直しからなる Markdown 資産の保守方法論。あわせて、常設文書・スキル・コネクタ文書・メモリを作成・編集する作業全般で、書く時の作法と配置・正本ルールの正本として着手前に読む。"
+category: "Work and knowledge"
+include_in_prompt: true

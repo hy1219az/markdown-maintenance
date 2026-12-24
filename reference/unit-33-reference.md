@@ -14,7 +14,7 @@
 | Relationships（日次） | 同上 | ~/memory/people/、~/memory/groups/ | 人物・グループの事実、関係の経緯と性質、近さの順位 |
 | Goals（日次〜） | ユーザーの活動 | Goals タブのトラッキング項目とゴールの状態 | 進捗と状態。briefing は新規生成されない（~/docs/goals.md） |
 | Shopping（日次〜） | 購買の文脈 | ~/memory/shopping/PROFILE.md | 持続する購買の好み |
-| Travel（日次〜） | 旅行の文脈 | ~/memory/travel/PROFILE.md、HISTORY.md | 旅行の好み（PROFILE）と履歴（HISTORY は履歴として扱う） |
+| Travel（日次〜） | 旅行の文脈 | 現行対象外：~/memory/travel/ は存在せず、対象ファイルも実行の形跡も無い（reference/unit-31-record.md の記録が正本） | 対象が現れた時点で扱いを決める |
 | Alignment（日次） | 過去の対話 | ~/dreams/alignment/derived/ALIGNMENT_SYNTHESIS.md | ユーザーの訂正・決定・評価の機微。生成物は直接編集しない |
 | Skill improvement（日次） | — | skill.yaml／connector.yaml に skill_improvement.managed: true のあるカスタムスキル／コネクタ文書 | 主たる書き手は同ジョブ。こちらの圧縮対象からは除外する |
 | Feed 生成（システム管理の周期） | brief、プロフィール・メモリ、アクティブなゴール、過去の投稿、taste summary（トランスクリプト自体は読まない） | Feed の投稿 | 好み・ゴール・既出回避。メモリの事実と好みが入力信号になる |

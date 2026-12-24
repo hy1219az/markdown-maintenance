@@ -4,6 +4,7 @@
 恒常化の経緯は reference/unit-33-reference.md に置く
 
 ### 対象範囲（履歴は完全に対象外）
+【遂行：文脈／検証：なし】
 
 - 対象は「現在の状態・ルール・手順を保持する生きた文書」だけ：常設ファイル、コネクタ／スキルの現行記述、RUNBOOK の現行手順、GOAL.md の現行部。
 - 過去の履歴は一切編集しない：実施記録、日次メモリの過去分、台帳の md 形（rotation-ledger.md、bastion_notes.md 等）、過去の設計・検証の記録、self_improvement の NOTES.md、goals 配下の記録類。
@@ -12,16 +13,19 @@
 - skill.yaml／connector.yaml に `skill_improvement.managed: true` のある文書は、対象から除外する。内容の主たる書き手は Skill improvement ジョブであり（unit-31「プラットフォームとの分担」）、こちらで圧縮してもジョブの維持で戻り得るため、書き手の競合と労力の重なりを断つ。managed の指定は各文書の yaml で都度確認し、指定が増えた文書はその時点で対象から外す。
 
 ### プラットフォーム自動生成との対応（圧縮基準の前提）
+【遂行：文脈／検証：なし】
 
 対応表は reference/unit-33-reference.md に置く。圧縮対象の生成元を確認するときに読む。
 
 ### 圧縮基準
+【遂行：文脈／検証：なし】
 
 - 保持（生成側・推論側が実際に使う信号）：ルール・例外・条件、事実・数値・日付・識別子、決定と訂正、その理由と経緯（現行記述の中にあるもの）、好み、出典・参照リンク、手順のステップ。
 - 除去：装飾的な記号・過剰な強調、同じ内容の言い換え重複、推論に効かない接続表現・前置き、役割を終えたメタ記述、他所が正本の複写（参照形への置き換えは可）。
 - 迷ったら残す。事実の要約・統合による情報落ちは圧縮ではない（やらない）。見出し構造は維持する。
 
 ### 手順（圧縮の実施）
+【遂行：文脈／検証：なし】
 
 1. 対象のバックアップを取る（日付付きフォルダへ一括）。
 2. 現行部分だけを編集する。履歴部分に触れた場合はバックアップから原文へ戻す。
@@ -30,8 +34,17 @@
 5. 各回の証拠は①削減率（バイト／行数）と②生存確認で情報落ちゼロの2点とし、当日の報告（unit-22 の形式）の本単位の節に出す。
 
 ### 予防策の週次測定
+【遂行：文脈／検証：md_write_check.pyによる週次測定とその記録／範囲：検証する：重複検出件数と常設ファイルのサイズ推移／検証しない：圧縮判断の妥当性】
 
-- 毎回の実施で、scripts/md_write_check.py を常設ファイル＋当週に変更のあった生きた文書へ実行し、重複ブロック・重複行の検出件数と常設ファイルのサイズ推移を、状態ファイル（audit_state.json）の unit-33 の記録へ残す。測り方の正本は reference/writing.md の「効果の測り方」。
+- 毎回の実施で、scripts/md_write_check.py を常設ファイル＋当週に変更のあった生きた文書へ実行し、重複ブロック・重複行の検出件数と常設ファイルのサイズ推移を、状態ファイル（audit_state.json）の unit-33 の記録へ残す。測り方の正本は reference/writing.md の「効果の測り方」。実行と記録は次の呼び出し形で行う：
+
+```bash
+python3 ~/workspace/custom-skills/markdown_maintenance/scripts/md_write_check.py ~/AGENTS.md ~/SOUL.md ~/IDENTITY.md ~/USER.md ~/MEMORY.md ~/TOOLS.md ~/PROACTIVE_PREFERENCES.md ~/HEARTBEAT.md <当週に変更のあった生きた文書のパス...>
+wc -c ~/AGENTS.md ~/SOUL.md ~/IDENTITY.md ~/USER.md ~/MEMORY.md ~/TOOLS.md ~/PROACTIVE_PREFERENCES.md ~/HEARTBEAT.md ~/workspace/custom-skills/markdown_maintenance/SKILL.md
+python3 ~/workspace/custom-skills/markdown_maintenance/scripts/audit_state.py get unit-33
+python3 ~/workspace/custom-skills/markdown_maintenance/scripts/audit_state.py set unit-33 '<その回の unit-33 記録の JSON>'
+```
+- あわせて、当週分の実施報告と日次ログから、実施報告の3項目（units/unit-22.md）を拾い、種別ごとの実施件数、聞き返し件数と総回数、手戻り件数と帰属項目別の内訳（「割れた」件数と「具体性以外」への帰属を含む）、別経路・中止の件数、種別Cの未記録件数を、状態ファイル（audit_state.json）の unit-33 の記録へ構造化して残す。拾い上げに失敗した週は欠損週として記録し、翌週の回で前週分を拾い直す。率の出し方（累積30件までは件数と事例のみ、以降は adjusted Wald 法の95%信頼区間を併記）と改訂条件への接続は reference/writing.md「具体性の基準」の「定量的な測り方」が正本。3項目の記録が4週連続で残らなかった場合は、集計と κ 測定を止め、その旨と理由を報告する（巻き戻し条件。正本は設計 ~/workspace/goals/markdown-file-maintenance/hidden_files/concreteness-measurement-design-20261223.md）。
 - 検出件数が増えていれば、書く時の作法が効いていない兆候として当日の報告に出す。
 - あわせて、当週に変更のあった生きた文書のうち先頭ブロックの対象になるもの（reference/writing.md の書く時の作法・項目13の対象）について、先頭ブロックだけを読んで結論・目的・どうなるかを復唱できるかを点検し、復唱できない文書を未達として状態ファイルの unit-33 の記録へ残し、当日の報告に出す（作法の正本は reference/writing.md の書く時の作法・項目12〜項目19）。
 - あわせて、スキル markdown_maintenance の SKILL.md 本体のバイト数を測り、unit-33 の記録へ残す（分離前 24,881バイト → 分離後 12,117バイト）。P3（恒久ルール節の reference/permanent-rules.md への分離）の効果は、このサイズの推移と unit-12 の自タスク系統総量の前後比較で判定し、発火回数の実測が取れていない段階では「削減バイト×発火回数」の概算で効果を述べない（反証レビュー指摘 M2）。巻き戻し条件：分離後に自タスク系統の入力が分離前の日曜回ベースライン（20,907,059）より増えた状態が2回の日曜回で続いたら、読みの往復の増加がサイズ削減を上回ったとみなし、恒久ルール節の SKILL.md への復帰を検討して報告する。

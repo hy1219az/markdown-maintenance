@@ -2,10 +2,19 @@
 コネクタも仕組みの一部であるため、そのメンテナンスも本タスクが担い手となる（新しいタスクは作らない）。日曜の回に第2部とあわせて実施する。対象・検出観点・処置の手順の正本はreference/audit-guide.md（コネクタ監査）に置くので、本タスクでは同 Part の手順に従って実施し、ここには重複して書かない。あわせて同 Part の「対象範囲の原則」のとおり、監査対象は固定リストではなく仕組みに影響するもの全てであり、日曜監査分全体（第2部・スキル監査・機械化監査・ルーチン鮮度監査・コネクタ監査）はその原則の下で、実施時点の実在庫から対象を列挙して実施する。
 
 ## 追加：コネクタ文書の監査
+【遂行：文脈／検証：unit-14の日曜監査の照合型（週次ローテーション）／範囲：検証する：対象列挙マニフェストの生成と機械層の走査の実施／検証しない：修復と削除の判定の妥当性】
 コネクタ文書（~/workspace/custom-connectors/ 配下の各コネクタの CONNECTOR.md）も、本タスクの監査対象に恒常的に含める。単発の全件監査で終わらせず、本タスクの枠組みで継続点検する。新しいタスクは作らない。日曜の回に、上記のコネクタ棚卸し（reference/audit-guide.md の手順）とあわせて実施し、対象は実施時点の実在庫から列挙する。対象はカスタムコネクタ文書のみとし、/opt/hatch/connectors/ のシステムコネクタ文書は読み取り専用・ベンダー管理のため対象外とする。
 
 実施方法：監査はコネクタごとにエージェントを割り当てて並行で進める（恒久ルール9と同じ原則の適用）。
-実施方法（二層化）：コネクタ監査と下記の文書監査も2層で実施する。第1層（機械）：全コネクタ文書を対象に scripts/md_write_check.py と scripts/md_audit_scan.py を走らせ、サイズ・重複・参照切れ候補・実値らしき文字列の候補を先に得る（実値らしき文字列は従来どおり値を引用せず、位置だけを扱う）。第2層（エージェント）：フラグの立ったコネクタと、判断が本体の観点（陳腐化の内容判定、形式の不整合、文書の型の混在、不要の判定）だけにエージェントを割り当てる。managed なコネクタは従来どおりスポットチェックのみ。完全性の担保は unit-14 の照合型（カテゴリ5が照合対象の週はフラグの有無にかかわらず全量を読む）に従い、巻き戻し条件も unit-14 と同じとする。
+実施方法（二層化）：コネクタ監査と下記の文書監査も2層で実施する。第1層（機械）：対象の列挙は unit-16 と同じく scripts/md_audit_targets.py で機械的に行い、マニフェスト（~/workspace/goals/markdown-file-maintenance/hidden_files/md_audit_targets_last.json）をその回の対象範囲の証跡として残す。列挙されたコネクタ文書の全件に scripts/md_write_check.py と scripts/md_audit_scan.py を走らせ、サイズ・重複・参照切れ候補・実値らしき文字列の候補を先に得る（実値らしき文字列は従来どおり値を引用せず、位置だけを扱う）。第2層（エージェント）：フラグの立ったコネクタと、判断が本体の観点（陳腐化の内容判定、形式の不整合、文書の型の混在、不要の判定）だけにエージェントを割り当てる。第2層のエージェントが所在の欠落（索引・カタログへの未登録、所在情報の欠け）を独自に探す観点は置かない。所在の存在確認は第1層の機械列挙と走査の出力の確認で代替し、成果物群（設計・実施記録・調査・レビュー結果）については層C（scripts/followup_scan.py）の検出結果の確認がこれに当たる（追従の機械化の段4。設計は ~/workspace/goals/markdown-file-maintenance/hidden_files/skill-followup-mechanization-design-20261223.md 第6節が正本）。managed なコネクタは従来どおりスポットチェックのみ。完全性の担保は unit-14 の照合型（カテゴリ5が照合対象の週はフラグの有無にかかわらず全量を読む）に従い、巻き戻し条件も unit-14 と同じとする。
+第1層（機械）の実行列（呼び出し形はここで固定する）：
+
+```bash
+python3 ~/workspace/custom-skills/markdown_maintenance/scripts/md_audit_targets.py --out ~/workspace/goals/markdown-file-maintenance/hidden_files/md_audit_targets_last.json
+python3 ~/workspace/custom-skills/markdown_maintenance/scripts/md_audit_targets.py --files | xargs python3 ~/workspace/custom-skills/markdown_maintenance/scripts/md_write_check.py
+python3 ~/workspace/custom-skills/markdown_maintenance/scripts/md_audit_targets.py --files | xargs python3 ~/workspace/custom-skills/markdown_maintenance/scripts/md_audit_scan.py
+```
+
 判断の分担：修復／削除の判定と、統廃合・情報の被り・共通化における正本の決定は、unit-14 の「判断の分担」に従い、子は証拠収集と候補化まで、判定は親が束ねて行う。
 
 点検観点（文書に対するもの。仕組み側の観点は reference/audit-guide.md が正本であり、ここには重複して書かない）：

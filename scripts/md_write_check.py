@@ -42,11 +42,24 @@
     Muse 公式ドキュメント（~/docs/）に文章化された既定への言い直し候補を出す。
     確度高は RESTATE として数え終了コードへ影響させ、候補は RESTATE-CANDIDATE
     として報告のみとする。常時有効とし、無効化フラグは付けない。
+  - ポインタ構造（2026-12-25 追加。設計
+    pointer-structure-gate-design-20261225）: structure_check.py で構造の
+    検出（skill-size／standing-size／standing-detail／naming／ref-depth）を
+    出す。確度「高」（SKILL.md 500行以上）は STRUCTURE として数え終了
+    コードへ影響させ、候補は STRUCTURE-CANDIDATE として報告のみとする。
+    常時有効とし、無効化フラグは付けない。
   - 常設項目数（AGENTS.md＋MEMORY.md が引数に含まれる場合）: 「- 」で始まる行を
     1項目として機械集計し、合計と常設100件（方向基準。2026-12-24 ユーザー判断で
     関門ではなく評価軸は0への近さ）との差を報告する。超過は報告のみで、
     終了コードには影響しない（A6 維持の門番。数え方は2層のうち①常設）
 
+  - コマンド正規形（2026-12-25 追加。設計 command-form-mechanism-design
+    -20261225 の実施単位3）: command_form.py で文書内のコマンドの形の検出を
+    出す。COMMAND-FORM-CANDIDATE として報告のみとし、終了コードには影響
+    しない（本ツールは読み取り専用であり、正規化の適用は DIC 第1層の是正
+    適用が担う）。候補には対象ファイルへの正規化コマンド（生コマンド）を
+    併記する。check_file の返り値には command_form キー（検出のリスト）を
+    追加し、既存のキーと型は変えない。
   - 部品検査（2026-12-25 追加。設計 markdown-maintenance-redesign-design
     -20261225 段2）: check_runner.py をサブプロセスで実行し、版固定ツール
     （rumdl=構造 lint、lychee=相対リンク・ローカルファイル・アンカーの
@@ -62,7 +75,7 @@
         # --skip-ref-check: 参照実在の検査を行わない（従来の重複検査のみ。
         #   部品側では lychee の結果を合否へ数えない）
         # --skip-tool-check: 部品検査（check_runner.py）を実行しない
-終了コード: 重複（ブロック／行）・参照切れ・既定の言い直し（確度高）が1件でもあれば 1、無ければ 0。
+終了コード: 重複（ブロック／行）・参照切れ・既定の言い直し（確度高）・ポインタ構造（確度高）が1件でもあれば 1、無ければ 0。
              2 は使い方エラー、または部品検査の未実施。
 """
 import json
@@ -75,6 +88,8 @@ from urllib.parse import unquote
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import restate_check  # noqa: E402
+import structure_check  # noqa: E402
+import command_form  # noqa: E402
 
 MIN_BLOCK_CHARS = 40
 MIN_LINE_CHARS = 30
@@ -356,6 +371,10 @@ def check_file(path: str, ref_check: bool = True) -> dict:
         "broken_refs": check_references(path, raw) if ref_check else [],
         "candidates": check_candidates(raw, path),
         "restate": restate_check.check_file(path),
+        "structure": structure_check.check_file(path),
+        "command_form": [command_form.public_detection(d) for d in
+                         command_form.analyze_text(
+                             raw, command_form.classify(path))],
         "long_lines": {normalize(l) for l in lines if len(normalize(l)) >= MIN_LINE_CHARS},
     }
 
@@ -383,6 +402,7 @@ def main(argv):
     problems = 0
     ref_problems = 0
     restate_problems = 0
+    structure_problems = 0
     for r in results:
         print(f"== {r['path']}: {r['bytes']} B / {r['lines']} lines / bold ** x{r['bold']}")
         for d in r["dup_blocks"]:
@@ -410,6 +430,24 @@ def main(argv):
         for h in r_cand:
             print(f"   RESTATE-CANDIDATE line {h['line']} [jaccard {h['jaccard']} / coverage {h['coverage']}] "
                   f"{h['sentence']}  <= {h['corpus_source']}")
+        for s in r.get("structure", []):
+            if s["tier"] == "high":
+                structure_problems += 1
+                print(f"   STRUCTURE line {s['line']} [{s['kind']}] {s['detail']}")
+            else:
+                print(f"   STRUCTURE-CANDIDATE line {s['line']} [{s['kind']}] {s['detail']}")
+        cf_dets = r.get("command_form", [])
+        for d in cf_dets:
+            arrow = f" -> {d['after']}" if d.get("after") else ""
+            detail = f": {d['detail']}" if d.get("detail") else ""
+            print(f"   COMMAND-FORM-CANDIDATE line {d['line']} [{d['kind']}/{d['action']}] "
+                  f"{d['before']}{arrow}{detail}")
+        if cf_dets:
+            cf_path = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                   "command_form.py")
+            print(f"   COMMAND-FORM: 正規化の適用は DIC 第1層の是正適用が担う。"
+                  f"その場で是正する場合は次のコマンドを実行する: "
+                  f"{cf_path} normalize {r['path']}")
     if len(results) > 1:
         owners = defaultdict(list)
         for r in results:
@@ -419,9 +457,10 @@ def main(argv):
             if len(paths) > 1:
                 problems += 1
                 print(f"   DUP-LINE across {paths}: {line[:80]}...")
-    total = problems + ref_problems + restate_problems
+    total = problems + ref_problems + restate_problems + structure_problems
     print(f"result: {'NG' if total else 'OK'} ({problems} duplicate findings, "
-          f"{ref_problems} broken-reference findings, {restate_problems} restatement findings)")
+          f"{ref_problems} broken-reference findings, {restate_problems} restatement findings, "
+          f"{structure_problems} structure findings)")
     standing = [r for r in results
                 if r["path"].rstrip("/").split("/")[-1] in ("AGENTS.md", "MEMORY.md")]
     if standing:

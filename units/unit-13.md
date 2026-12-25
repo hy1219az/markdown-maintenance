@@ -1,3 +1,4 @@
+<!-- command-shortnames: audit_state=~/workspace/custom-skills/markdown_maintenance/scripts/audit_state.py -->
 ## 層1単位：システムの異常の仕分け
 【遂行：文脈／検証：状態ファイルと見張り台帳の記録を介したunit-14の日曜監査（週次）／範囲：検証する：dueの処理件数と最終実施時刻と台帳の状態／検証しない：仕分け判断の妥当性】
 
@@ -6,7 +7,7 @@
 カテゴリ undefined-md（未定義 .md の作成時検知）は、門番（dic-layer1-gate）が新規 .md を走査し、未定義のまま安定したファイルを自動隔離した時点で門番自身が機械的に台帳へ記録する。仕分けは項目仕様 items/item-undefined-md.md に従う（隔離は機械で完結済みであり、層1は行き先の確定だけを行う。締めは検知の翌日まで）。検知と隔離の規則の正本は門番コア（~/hooks/scripts/dic_gate_core.py）の undefined_md_scan とし、作成の正規経路は作成ヘルパー（markdown_maintenance/scripts/md_create.py）とする。
 
 層1での実施形態：
-- 単独で回し、サブエージェントは原則使わない。読む単位ファイルは本単位だけに限る
+- 単独で回す。読む単位ファイルは本単位だけに限る
 - 処理対象は watch_items.py の due 全件とする。前回実施からの増分は「新たに台帳へ記録された行」が中心になるが、due の切り分けは台帳状態が正本であり、状態ファイルの層1の最終実施時刻では切り分けない（fail で残った due も次の wake で再処理される）
 - scan（watch_items.py scan）による項目生成は門番が最大3時間に1回機械実行する（本単位の手順には含めない。実行の正本は門番の状態ファイルの `last_scan_at`）
 - followup_scan.py --recover は門番が棚卸しスロットの発火時に機械実行し、差分要約は棚卸し wake の payload で表面化される（本単位の手順には含めない）
@@ -15,7 +16,7 @@
 - 実施したら担当 root が状態ファイルの `layer1.last_run_at` と `layer1.last_processed_count`（その回の処理件数）を更新する（門番コアは audit_state を書かない）。更新は次の呼び出し形で行う：
 
 ```bash
-python3 ~/workspace/custom-skills/markdown_maintenance/scripts/audit_state.py touch-layer1 --processed <その回の処理件数>
+audit_state touch-layer1 --processed <その回の処理件数>
 ```
 
 システムの異常のうち、判断が要るものだけを仕分ける単位です。受け口は自分の環境の異常台帳（選別・記録のツール、台帳、項目仕様の置き場）。異常対応の線引き（自律修復してよい範囲と、判断へ上げる範囲）は環境のポリシー文書が正本です。
@@ -29,13 +30,28 @@ python3 ~/workspace/custom-skills/markdown_maintenance/scripts/audit_state.py to
 ### 手順
 【遂行：文脈／検証：見張り台帳と状態ファイルの記録を介したunit-14の日曜監査（週次）／範囲：検証する：台帳更新がwatch_items.py経由であることと処理件数の記録／検証しない：項目ごとの処理判断の妥当性】
 1. scan は門番が最大3時間に1回機械実行済みである（日次の鮮度確認項目と spool 滞留項目の決定的な生成。本手順では実行しない）
-2. 台帳ツールで due（期限到来）項目を確認する。due が空なら無報告で終了する
+2. `~/workspace/watch-consolidation-20261217/system-watch/watch_items.py due` を実行し、due 配列を確認する。due が空なら無報告で終了する
 3. due の各項目について、順序どおりに次を行う：
-   a. 台帳ツールで項目の処理開始を記録する
+   a. `~/workspace/watch-consolidation-20261217/system-watch/watch_items.py start <id>` を実行する
    b. 対応する項目仕様を読み、ポリシーの線引き（auto／条件付きauto／確認のみ／escalate）に従って処理する。エージェントが行うのは escalate 級の切り分けと判断だけであり、自律修復はポリシーの auto 範囲を超えない。特に Vault 側の欠落・認証情報が絡むものは自動処置しない
    c. escalate として残す前に、下記「他トラック照合」の段を行う。前回までに escalate 済みの項目を再度 escalate として数える場合も同じとする
-   d. 完了したら `python3 ~/workspace/watch-consolidation-20261217/system-watch/watch_items.py done <id> --note <結果1行>` を実行する。失敗・判断が付かない場合は done せず `fail <id> --note <処置・根拠要約・処理時刻・処理層>` を実行して次へ進む（fail の note には、escalate として残す理由と照合の根拠の要約、処理時刻、処理した層（worker 自身／専用チャットの root 等）を含める）
+   d. 完了したら `~/workspace/watch-consolidation-20261217/system-watch/watch_items.py done <id> --note <結果1行>` を実行する。失敗・判断が付かない場合は done せず `fail <id> --note <処置・根拠要約・処理時刻・処理層>` を実行して次へ進む（fail の note には、escalate として残す理由と照合の根拠の要約、処理時刻、処理した層（worker 自身／専用チャットの root 等）を含める）
 4. 台帳を直接編集しない。更新は台帳ツール経由のみとする
+
+### 進捗停滞信号の扱い
+【遂行：文脈／検証：unit-14 日曜監査 週次／範囲：検証する：進捗停滞信号の仕分け結果の記録／検証しない：意図的停止の照合判断の妥当性】
+設計の正本は progress-stall-escalation-design-20261225.md 第3節 5.5。棚卸し wake の payload に含まれる followup の信号のうち、進捗の停滞（progress_stalled）と観測不能（progress_unobservable）を扱う段。
+
+1. 拾う対象：followup.signals の progress_stalled／progress_unobservable の new。前回までに意図的停止で保留した progress_stalled の continuing（再照合用）と、diff.resolved に現れた progress 系信号（解消の扱い用）もあわせて拾う
+2. progress_stalled の扱い：
+   - まず対象レーンの正本（門番の状態ファイル、トラックの記録）で意図的停止を照合する
+   - 停止の記録があり、再開条件が未到来で未再開なら、エスカレーションせず、その回の報告に仕分け結果を1行残す
+   - 再開条件の到来・停止期限の超過があっても再開していない場合は、意図的停止として扱わずエスカレーションする。再開の確認は、後続の再開記録と、進捗値の前進（次回走査での resolved）で行う。引き継ぎ後に再開が確認できたら解消として扱う
+   - 保留した信号は new の回で判断を終えず、continuing の間も棚卸しのたびに停止の有効性を再照合し、有効でなくなった時点でエスカレーションする（下記の7日再送とは別扱い）
+   - 上記のどれにも当たらない場合は、メインへ自己完結の形で引き継ぐ。含める情報は、対象・値・前進が止まった初回観測時刻・閾値・レーン側の直近の異常報告の有無
+   - continuing の間は再送しない。7日を超えたら再送し、再送は7日ごとに1回までとする。再送したことは、その回の棚卸し報告と層1の状態記録に残して重複を抑止する
+   - resolved になった場合は、その回の報告に解消を1行含める（単独送信はしない）
+3. progress_unobservable の扱い：観測の前提自体の故障として、new の時点でメインへ引き継ぐ。continuing は再送しない
 
 ### 他トラック照合
 【遂行：文脈／検証：なし】
@@ -82,8 +98,8 @@ escalate を継続報告する前に、対象の担当トラックの最新の�
 6. リマインドを出したら、その項目の `last_reminded_at` と `sent_count` を更新する。状態の取得と更新は次の呼び出し形で行う（`layer1.reminder` の値は更新後の全体の JSON）：
 
 ```bash
-python3 ~/workspace/custom-skills/markdown_maintenance/scripts/audit_state.py get layer1
-python3 ~/workspace/custom-skills/markdown_maintenance/scripts/audit_state.py set layer1.reminder '<更新後の reminder 全体の JSON>'
+audit_state get layer1
+audit_state set layer1.reminder '<更新後の reminder 全体の JSON>'
 ```
 7. 報告：前段レビューで実施した項目は作業元のチャットへ完了報告を出した旨を、リマインドを出した項目はその旨を、その回の報告へ出す（報告の作法は units/unit-22.md）。どちらも無い回は報告しない
 
@@ -126,7 +142,7 @@ python3 ~/workspace/custom-skills/markdown_maintenance/scripts/audit_state.py se
 - 停滞確定と停滞候補は、見張り台帳へカテゴリ stalled-investigation で登録する（dedupe-key はトラック識別子とする。トラック識別子は、トラックを一意に識別する不変のIDであり、表示名ではない）処置の状態の正本は担当トラック側とし、台帳は検知の記録に留める（「状態の正本と数え方」の節どおり）：
 
 ```bash
-python3 ~/workspace/watch-consolidation-20261217/system-watch/watch_items.py add --category stalled-investigation --source unit-13 --summary <停滞の要約1行> --dedupe-key <トラック識別子>
+~/workspace/watch-consolidation-20261217/system-watch/watch_items.py add --category stalled-investigation --source unit-13 --summary <停滞の要約1行> --dedupe-key <トラック識別子>
 ```
 - 棚卸しのたびに登録済み項目を実物で照合する。進捗が再開したものと、除外に当たることが判明したものは閉じる。止まったままのものは、担当トラックへ状態確認と継続の実施を送る。担当が不在のものは、その旨と次の一手を記録して次回も上げる
 - 報告：停滞確定の新規分と、照合で閉じられずに残った分は、その回の報告へ対象と状態を出す。停滞候補のみの回は報告しない
@@ -141,44 +157,6 @@ python3 ~/workspace/watch-consolidation-20261217/system-watch/watch_items.py add
 3. 項目ごとに、上記「他トラック照合」と同じ仕分け（解消済み／他トラックで対応中／未対応）を行う。解消済みなのに active で残っているものは書き戻し漏れとして、照合結果を reason に書いて閉じる（閉じる時の作法は markdown_maintenance reference/parallel-context.md の「完了条件・証拠・受理検査」節）
 4. 未対応のものは、担当トラックの実施側へ未実施として回す
 5. 報告：未対応と確定した件数と対象を、その回の報告へ出す。該当が無い回は報告しない
-
-### メイン発の生成の検知と仕分け
-【遂行：文脈／検証：unit-14 日曜監査 週次／範囲：検証する：検知の記録と watermark の前進の有無／検証しない：分類判断の妥当性】
-メインの root が直接生成した担当を全件検知して数え、仕分けの対象にする単位。層1の全発火で実施する（上記「報告なしに終了した担当の検知と復旧」と同型）。設計は ~/workspace/goals/markdown-file-maintenance/hidden_files/main-spawn-containment-plan-20261224.md（P2）が正本。
-
-手順：
-1. 状態ファイルの `layer1.main_spawn_watermark`（epoch 秒）を読み、下記の固定クエリを muse.db で実行する（`:watermark_epoch` には読み取った値を入れる）。読み取りは次の呼び出し形で行う：
-
-```bash
-python3 ~/workspace/custom-skills/markdown_maintenance/scripts/audit_state.py get layer1
-```
-```sql
-SELECT s.child_agent_id, s.created_at, s.status
-FROM agent.subagent_spawns s
-JOIN agent.agents p ON p.agent_id = s.parent_agent_id
-WHERE p.root_session_id = '91508459-d83b-4187-ae24-91e472d27de6'
-  AND p.depth = 0
-  AND s.created_at > :watermark_epoch
-ORDER BY s.created_at
-```
-2. 検知した生成は1件ごとに、台帳の既存項目を child_agent_id で照合し、同一の child_agent_id の項目が無い場合だけ次の呼び出し形で記録する：
-
-```bash
-python3 ~/workspace/watch-consolidation-20261217/system-watch/watch_items.py add --category main-spawn-leak --source unit-13 --summary <生成の要約1行> --dedupe-key <child_agent_id>
-```
-3. 照合済みの最終 created_at までだけ watermark を前進させる。処理の途中で止まった場合は watermark を進めず、次回に再照合する（再照合は手順2の既存照合で冪等になる）：
-
-```bash
-python3 ~/workspace/custom-skills/markdown_maintenance/scripts/audit_state.py set layer1.main_spawn_watermark <epoch>
-```
-4. 仕分けは項目仕様 items/item-main-spawn-leak.md に従う
-
-数値基準（件数形。当方の定義による運用値であり、実績の裏付けは無い。初回の集計結果で再較正する）：
-- 目標：分類＝漏れ が 0件/日。評価の窓は直近28日間
-- エスカレーション：漏れが直近7日で3件以上、または同一タスク種別の漏れが2回あった場合、その週の unit-14 日曜監査で「入口分離の効き方の見直し」の判断材料として上げる
-- 正当な例外は目標の数に含めないが、全件記録し、例外の分類が常態化していないかを日曜監査の照合範囲に含める
-
-本検知は判定検査（発生後の仕分け）であり、生成を止める力は持たない。
 
 ### 見張りの棚卸し（単発の整理で見つかった問題群を定期点検で捕まえるための観点）
 【遂行：文脈／検証：見張り台帳への記録を介したunit-13自身の仕分け（発火ごと）／範囲：検証する：検出事項が台帳へ記録され仕分けに乗ること／検証しない：対象一覧の照合の網羅性】

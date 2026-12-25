@@ -1,3 +1,4 @@
+<!-- command-shortnames: audit_state=~/workspace/custom-skills/markdown_maintenance/scripts/audit_state.py; md_write_check=~/workspace/custom-skills/markdown_maintenance/scripts/md_write_check.py -->
 ## 週次単位：表記圧縮の継続実施と予防策の週次測定
 日曜の回に第2部とあわせて実施する。生きた文書から「あってもなくても推論に影響しない記載」を無損失で除去する作業の継続実施と、書く時の作法（reference/writing.md）の効果測定を担う。unit-25（圧縮・再構成の観点）と unit-27（推論ノイズ＝内容の誤り・陳腐化）とは対象が異なる：本単位は内容ではなく表記レベルの無駄を扱う。
 
@@ -39,14 +40,21 @@
 - 毎回の実施で、scripts/md_write_check.py を常設ファイル＋当週に変更のあった生きた文書へ実行し、重複ブロック・重複行の検出件数と常設ファイルのサイズ推移を、状態ファイル（audit_state.json）の unit-33 の記録へ残す。測り方の正本は reference/writing.md の「効果の測り方」。実行と記録は次の呼び出し形で行う：
 
 ```bash
-python3 ~/workspace/custom-skills/markdown_maintenance/scripts/md_write_check.py ~/AGENTS.md ~/SOUL.md ~/IDENTITY.md ~/USER.md ~/MEMORY.md ~/TOOLS.md ~/PROACTIVE_PREFERENCES.md ~/HEARTBEAT.md <当週に変更のあった生きた文書のパス...>
+md_write_check ~/AGENTS.md ~/SOUL.md ~/IDENTITY.md ~/USER.md ~/MEMORY.md ~/TOOLS.md ~/PROACTIVE_PREFERENCES.md ~/HEARTBEAT.md <当週に変更のあった生きた文書のパス...>
 wc -c ~/AGENTS.md ~/SOUL.md ~/IDENTITY.md ~/USER.md ~/MEMORY.md ~/TOOLS.md ~/PROACTIVE_PREFERENCES.md ~/HEARTBEAT.md ~/workspace/custom-skills/markdown_maintenance/SKILL.md
-python3 ~/workspace/custom-skills/markdown_maintenance/scripts/audit_state.py get unit-33
-python3 ~/workspace/custom-skills/markdown_maintenance/scripts/audit_state.py set unit-33 '<その回の unit-33 記録の JSON>'
+audit_state get unit-33
+audit_state set unit-33 '<その回の unit-33 記録の JSON>'
 ```
 - あわせて、当週分の実施報告と日次ログから、実施報告の3項目（units/unit-22.md）を拾い、種別ごとの実施件数、聞き返し件数と総回数、手戻り件数と帰属項目別の内訳（「割れた」件数と「具体性以外」への帰属を含む）、別経路・中止の件数、種別Cの未記録件数を、状態ファイル（audit_state.json）の unit-33 の記録へ構造化して残す。拾い上げに失敗した週は欠損週として記録し、翌週の回で前週分を拾い直す。率の出し方（累積30件までは件数と事例のみ、以降は adjusted Wald 法の95%信頼区間を併記）と改訂条件への接続は reference/writing.md「具体性の基準」の「定量的な測り方」が正本。3項目の記録が4週連続で残らなかった場合は、集計と κ 測定を止め、その旨と理由を報告する（巻き戻し条件。正本は設計 ~/workspace/goals/markdown-file-maintenance/hidden_files/concreteness-measurement-design-20261223.md）。
 - 検出件数が増えていれば、書く時の作法が効いていない兆候として当日の報告に出す。
-- あわせて、同じ実行で出る既定の言い直しの検出（RESTATE＝確度高／RESTATE-CANDIDATE＝候補）の件数と、当週に除去した言い直しの件数を unit-33 の記録へ残す。確度高として挙がったものが監査・実施の判定で非該当と続く場合は、検出器（scripts/restate_check.py）の閾値の見直し対象として当日の報告に含める（物差しは reference/writing.md の書く時の作法・項目32）。
+- あわせて、コマンド正規形について、scripts/md_write_check.py／scripts/md_audit_scan.py の COMMAND-FORM-CANDIDATE の件数と、当週の DIC 第1層の是正適用件数・未是正件数を unit-33 の記録へ残す。あわせて規則の照合を行う：command_form.py の kind 一覧（`rules` の出力）と短縮化計画の規則見出し（A1・A2・A3・B1・B2）を突き合わせ、`rules --check-plan` で計画の規則節ハッシュを突き合わせる。不一致があれば是正適用を止めて当日の報告に出す（是正適用の段そのものにも適用冒頭の前段ゲートがある。reference/audit-two-layer.md が正本）。あわせて、前提ゲート（短縮化の実施完了）の充足状態を記録へ残す（判定方法は設計 ~/workspace/goals/markdown-file-maintenance/hidden_files/command-form-mechanism-design-20261225.md の前提条件節が正本）。実行は次の呼び出し形で行う：
+
+```bash
+~/workspace/custom-skills/markdown_maintenance/scripts/command_form.py rules
+~/workspace/custom-skills/markdown_maintenance/scripts/command_form.py rules --check-plan
+```
+- あわせて、同じ実行で出る既定の言い直しの検出（RESTATE＝確度高／RESTATE-CANDIDATE＝候補）の件数と、当週に除去した言い直しの件数を unit-33 の記録へ残す。
+確度高として挙がったものが監査・実施の判定で非該当と続く場合は、検出器（scripts/restate_check.py）の閾値の見直し対象として当日の報告に含める（物差しは reference/writing.md の書く時の作法・項目32）。
 - あわせて、当週に変更のあった生きた文書のうち先頭ブロックの対象になるもの（reference/writing.md の書く時の作法・項目13の対象）について、先頭ブロックだけを読んで結論・目的・どうなるかを復唱できるかを点検し、復唱できない文書を未達として状態ファイルの unit-33 の記録へ残し、当日の報告に出す（作法の正本は reference/writing.md の書く時の作法・項目12〜項目19）。
 - あわせて、スキル markdown_maintenance の SKILL.md 本体のバイト数を測り、unit-33 の記録へ残す（分離前 24,881バイト → 分離後 12,117バイト）。P3（恒久ルール節の reference/permanent-rules.md への分離）の効果は、このサイズの推移と unit-12 の自タスク系統総量の前後比較で判定し、発火回数の実測が取れていない段階では「削減バイト×発火回数」の概算で効果を述べない（反証レビュー指摘 M2）。巻き戻し条件：分離後に自タスク系統の入力が分離前の日曜回ベースライン（20,907,059）より増えた状態が2回の日曜回で続いたら、読みの往復の増加がサイズ削減を上回ったとみなし、恒久ルール節の SKILL.md への復帰を検討して報告する。
 

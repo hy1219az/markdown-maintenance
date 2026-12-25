@@ -1,4 +1,5 @@
 # unit-29 周期の自己調整
+<!-- command-shortnames: audit_state=~/workspace/custom-skills/markdown_maintenance/scripts/audit_state.py -->
 
 メンテナンスタスクの各単位の実施周期を、実績の信号で自律的に調整する仕組み。固定周期は、変化が無い期間は空回りし、変化が激しい期間は遅れる。この単位はその弱さを、信号に基づく段階調整で解消する。
 
@@ -23,11 +24,11 @@
 各回の評価は、状態ファイルの `cadence` の取得から始める。段の変更と信号の記録は `set cadence` で行い、単位の実施完了は `touch-unit` で記録する（閾値の判定そのものは下記の調整ルールが正本であり、ここは呼び出し形だけを固定する）：
 
 ```bash
-python3 ~/workspace/custom-skills/markdown_maintenance/scripts/audit_state.py get cadence
-python3 ~/workspace/custom-skills/markdown_maintenance/scripts/audit_state.py get layer1
+audit_state get cadence
+audit_state get layer1
 jq . ~/hooks/state/dic-layer1-gate.json
-python3 ~/workspace/custom-skills/markdown_maintenance/scripts/audit_state.py set cadence '<評価後の cadence 全体の JSON>'
-python3 ~/workspace/custom-skills/markdown_maintenance/scripts/audit_state.py touch-unit <unit-id>
+audit_state set cadence '<評価後の cadence 全体の JSON>'
+audit_state touch-unit <unit-id>
 ```
 
 ## 調整ルール（1回の評価で1段だけ動かす）

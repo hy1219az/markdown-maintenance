@@ -1,3 +1,4 @@
+<!-- command-shortnames: audit_state=~/workspace/custom-skills/markdown_maintenance/scripts/audit_state.py -->
 ## 層2単位：対象範囲の漏れ点検
 層2（日次の中核）の開始時に、層2の他の単位より先に実施する先行単位。層1（軽い層）では実施しない（2026-12-22の発火形態の変更で確定。maintenance-cadence-proposal-20261221.md）。「メンテナンスの対象にそもそも入っていない放置項目はないか」を、記録同士の突き合わせで毎回点検する。対象には、完了扱いなのに未完了が残る項目、見張りに載っていない確認予定、前提とする仕組みの実体がない項目が含まれる（個別の点検で複数見つかった型）。
 
@@ -13,18 +14,14 @@
 7. **読まれなかった run 詳細ファイル（月次）**：状態ファイルで前回実施から1か月以上経過した回に実施する（実施月の判定は次の取得で確認する）。対象は自分の環境のメンテナンス記録置き場配下の run 詳細ファイルとし、unit-22 の「実施記録の作り方」に定める機械判定で「読まれなかった」件数を数え、報告に含める。判定はファイル名の参照有無の grep だけで機械的に行う。本観点は件数の計測と報告のみとし、ファイルの処分は別途の棚卸しだけが扱う。実行列（生成から30日を経過し、状態ファイル・当該期間の日次ログ・後続の run 記録のいずれにもファイル名で参照されていないものを候補として出し、末尾で件数を出す。他ルーチンの入力として名前で参照されることが分かっているファイルの除外は unit-22 の定義どおり判断で外す）：
 
 ```bash
-python3 ~/workspace/custom-skills/markdown_maintenance/scripts/audit_state.py get unit-30
-for f in $(find ~/workspace/goals/markdown-file-maintenance/hidden_files -maxdepth 1 -type f -name '*.md' -mtime +30); do
-  base=$(basename "$f")
-  refs=$(grep -F -h "$base" audit_state.json ~/memory/*.md $(find ~/workspace/goals/markdown-file-maintenance/hidden_files -maxdepth 1 -type f -name '*.md' ! -path "$f") 2>/dev/null | wc -l)
-  [ "$refs" -eq 0 ] && echo "$f"
-done | tee /tmp/unit30-unread-candidates.txt | wc -l
+audit_state get unit-30
+~/workspace/custom-skills/markdown_maintenance/scripts/unit30_unread_candidates.sh
 ```
 8. **報告への反応率の実測と出し先の調整（月次）**：状態ファイルで前回実施から1か月以上経過した回に実施する。前月に各チャット（メインとサイドチャット）へ出した報告を、カテゴリ（報告を出した単位・トラック）ごとに数え、その報告に続いてユーザーの反応（返信・選択肢のタップ・指示）があった件数の割合（反応率）を出す。数え方は、各チャットの前月分の記録を読み、報告メッセージとそれに続くユーザーの発言・タップを対応づける。反応率が20%未満のカテゴリは、unit-22 の「報告の出し分け（2段）」の「出す」先を一段下げる（メイン宛は作業元のチャット宛に、作業元のチャット宛は記録のみに）調整を行い、調整したカテゴリと変更内容を報告に含める。実測値と調整結果は状態ファイルの `unit-30` キーへ構造化して残す（取得と記録は次の呼び出し形で行う。値の JSON はその回の実測値・調整結果で組み立てる）：
 
 ```bash
-python3 ~/workspace/custom-skills/markdown_maintenance/scripts/audit_state.py get unit-30
-python3 ~/workspace/custom-skills/markdown_maintenance/scripts/audit_state.py set unit-30 '<実測値と調整結果の JSON>'
+audit_state get unit-30
+audit_state set unit-30 '<実測値と調整結果の JSON>'
 ```
 
 ### HEARTBEAT 行の日次照合（毎回実施）

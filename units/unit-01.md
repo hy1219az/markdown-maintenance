@@ -1,25 +1,26 @@
+<!-- command-shortnames: audit_state=~/workspace/custom-skills/markdown_maintenance/scripts/audit_state.py -->
 ## 実施条件（発火と実施の分岐）
 【遂行：文脈／検証：なし／候補：機械化】
 
 発火は門番フックの wake（残余 wake／棚卸し wake／層2 wake）で起こる。その回に何を実施するかは、別ジョブへの切り分けではなく、wake の payload の kind と本節の実施条件（状態ファイル）でコントロールする。実施は2層に分ける：
 
-- 層1（軽い層）は門番の wake のたびに実施する。対象はシステムの異常の仕分け（unit-13）のみ。単独で回し、サブエージェントは原則使わない。読む単位ファイルは unit-13 だけに限る。処理対象は wake payload の対象項目（残余 wake）と棚卸し wake での突き合わせとし、状態ファイルの `layer1` キー（最終実施時刻と処理件数）は報告と周期の自己調整のための補助記録に留め、due の切り分けには使わない。実施したら wake の担当 root が `layer1.last_run_at` と `layer1.last_processed_count` を更新する（門番コアは audit_state を書かない）。scan（watch_items.py scan）による項目生成は門番が最大3時間に1回機械実行する（層1の実施には含めない）。
+- 層1（軽い層）は門番の wake のたびに実施する。対象はシステムの異常の仕分け（unit-13）のみ。単独で回す。読む単位ファイルは unit-13 だけに限る。処理対象は wake payload の対象項目（残余 wake）と棚卸し wake での突き合わせとし、状態ファイルの `layer1` キー（最終実施時刻と処理件数）は報告と周期の自己調整のための補助記録に留め、due の切り分けには使わない。実施したら wake の担当 root が `layer1.last_run_at` と `layer1.last_processed_count` を更新する（門番コアは audit_state を書かない）。scan（watch_items.py scan）による項目生成は門番が最大3時間に1回機械実行する（層1の実施には含めない）。
 - 追従の走査（scripts/followup_scan.py --recover、自動復旧つき）は門番が棚卸しスロットの発火時に機械実行し、差分要約（signals／new／continuing／resolved）を棚卸し wake の payload で表面化する。未処理の検出（新規分と持ち越し分）がある回は、unit-13 の処理に先立って検出の要約（種類と件数、対象）をその回の報告へ表面化する。解消できる分はその場で解消し、解消しない分は持ち越しとして明示する。この関門の段階は C であり、層1の処理を止める力は持たない（検知の早期化と表面化が目的。設計は hidden_files/skill-followup-mechanization-design-20261223.md の層B）。自動復旧（--recover）は有効化済み（2026-12-24。影実行の完了条件は、日曜監査2回分を待たず能動突き合わせ2回分で充足した：独立再実装による全件照合で検出漏れ0・誤検出0、種まき検証でも検出を確認。突き合わせの記録は followup_scan_last.json の shadow が正本） 【遂行：文脈／検証：unit-14 日曜監査 週次／範囲：検証する：followup_scan_last.json の生成時刻の鮮度、recovery_enabled が true であること、表面化した検出の報告への記載／検証しない：検出の解消判断の妥当性】
 - 層2（日次の中核）は1日1回実施する。判定は状態ファイルの `layer2.last_run`（最終実施日）が当日でないこと。実施タイミングは、21時以降の最初の層2 wake とする。21時より前の wake でも、`layer2.last_run` が前日より前（前日分が未実施のまま残っている）場合は時刻を問わず実施する（取りこぼしのキャッチアップ。due の判定と wake は門番が行う）。実施したら `layer2.last_run` を当日に更新する。層1・層2の取得と更新は次の呼び出し形で行う：
 
 ```bash
-python3 ~/workspace/custom-skills/markdown_maintenance/scripts/audit_state.py get layer1
-python3 ~/workspace/custom-skills/markdown_maintenance/scripts/audit_state.py get layer2
-python3 ~/workspace/custom-skills/markdown_maintenance/scripts/audit_state.py touch-layer1 --processed <その回の処理件数>
-python3 ~/workspace/custom-skills/markdown_maintenance/scripts/audit_state.py touch-layer2
-python3 ~/workspace/custom-skills/markdown_maintenance/scripts/audit_state.py touch-unit <unit-id>
-python3 ~/workspace/custom-skills/markdown_maintenance/scripts/audit_state.py verify
+audit_state get layer1
+audit_state get layer2
+audit_state touch-layer1 --processed <その回の処理件数>
+audit_state touch-layer2
+audit_state touch-unit <unit-id>
+audit_state verify
 ```
-- 層2の実施順序は、対象範囲の漏れ点検→LINE 記憶候補の日次抽出→メモリ日次棚卸し→第1部→フィードプロンプト日次メンテナンス→トークン消費台帳の日次集計→未機械化の繰り返し作業の検知と自律実装の順とする（対象範囲の漏れ点検は、他単位の入力になる記録の健全性を最初に担保するため先頭に置く。LINE 記憶候補は第1部が消費する入力であり、メモリ日次棚卸しの結果は当日の日次ログへ記録され、そのまま同日の第1部の入力になる。未機械化の繰り返し作業の検知と自律実装は、当日の記録が全て揃い、他単位の実施結果まで含めて繰り返しを判定できるため後段に置く）。システムの異常の仕分けは層1が全発火で担うため、層2の順序には含めない（層2の回でも層1として先に実施される）。
+- 層2の実施順序は、対象範囲の漏れ点検→LINE 記憶候補の日次抽出→メモリ日次棚卸し→第1部→フィードプロンプト日次メンテナンス→トークン消費の都度実測と自タスク系統の記録→未機械化の繰り返し作業の検知と自律実装の順とする（対象範囲の漏れ点検は、他単位の入力になる記録の健全性を最初に担保するため先頭に置く。LINE 記憶候補は第1部が消費する入力であり、メモリ日次棚卸しの結果は当日の日次ログへ記録され、そのまま同日の第1部の入力になる。未機械化の繰り返し作業の検知と自律実装は、当日の記録が全て揃い、他単位の実施結果まで含めて繰り返しを判定できるため後段に置く）。システムの異常の仕分けは層1が全発火で担うため、層2の順序には含めない（層2の回でも層1として先に実施される）。
 - 週次監査分は日曜の層2の回だけ実施する。
 - 月次分（md全量書き直し）は、状態ファイルの `md_full_rewrite` の最終実施日が前月以前の層2の回に実施する（月に1回。実施仕様は units/unit-26.md）。
 - 曜日以外の条件（前回実施日からの経過等）で実施を決める項目は、状態ファイル（audit_state.json に項目ごとの最終実施日を記録する）で判定し、実施したら最終実施日を更新する。
-- scan の制御間隔（3時間）と棚卸しスロット（08:05／20:05）は初回の暫定値とする。見直しは「周期の自己調整」の仕組み（units/unit-29.md）に乗り、材料は門番の状態ファイル（~/hooks/state/dic-layer1-gate.json）のログ（wake 記録と scan の実行記録）と状態ファイルの `layer1` 補助記録（処理ゼロ回の割合と処理件数）、unit-12 の台帳（層1系統の消費）とする。暫定の判定基準は、処理ゼロ回が8割以上なら scan 間隔を6時間へ延長、fail の持ち越しが2回連続で解消しない・発火時点の未処理 due 件数が前回より増えた状態が3回連続したら短縮を検討する。
+- scan の制御間隔（3時間）と棚卸しスロット（08:05／20:05）は初回の暫定値とする。見直しは「周期の自己調整」の仕組み（units/unit-29.md）に乗り、材料は門番の状態ファイル（~/hooks/state/dic-layer1-gate.json）のログ（wake 記録と scan の実行記録）と状態ファイルの `layer1` 補助記録（処理ゼロ回の割合と処理件数）、unit-12 の自タスク系統の記録（層1系統の消費）とする。暫定の判定基準は、処理ゼロ回が8割以上なら scan 間隔を6時間へ延長、fail の持ち越しが2回連続で解消しない・発火時点の未処理 due 件数が前回より増えた状態が3回連続したら短縮を検討する。
 
 ### 状態ファイル（audit_state.json）の更新作法
 【遂行：文脈／検証：unit-14 日曜監査 週次 観点24／範囲：検証する：記録ファイルの候補の列挙と宣言の有無・内容、分類の照合／検証しない：分類判定の妥当性】

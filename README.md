@@ -17,7 +17,7 @@ Muse の Markdown 資産（常設文書・スキル・コネクタ文書・メ�
 
 - `SKILL.md` — 手順の正本。読み方、記録の振り分け基準、書く時の作法、対象範囲、恒久ルール、実施条件、単位索引を持ちます。
 - `units/` — 実施単位ごとの手順ファイル。実施する回の単位だけを実行時に読みます。
-- `reference/` — 振り分け基準の詳細（allocation.md）、書く時の作法（writing.md）、監査の観点と判定基準（audit-guide.md）、圧縮基準の前提資料（unit-33-reference.md）、フィード保守の差分処理の初回・異常時の扱い（unit-11-fallback.md、任意モジュール用）。
+- `references/` — 振り分け基準の詳細（allocation.md）、書く時の作法（writing.md）、監査の観点と判定基準（audit-guide.md）、圧縮基準の前提資料（unit-33-reference.md）、フィード保守の差分処理の初回・異常時の扱い（unit-11-fallback.md、任意モジュール用）。
 - `scripts/md_write_check.py` — 書き込み時点の劣化検出スクリプト（サイズ、同一ファイル内の重複ブロック、複数ファイル間の重複行、太字マーカー数を検査）。
 - `scripts/md_inventory.py` — 週次監査の入力を作る棚卸しスクリプト（各ファイルのサイズ・行数・項目数・重複行・日付つき記述を JSON で出す）。
 
@@ -26,7 +26,7 @@ Muse の Markdown 資産（常設文書・スキル・コネクタ文書・メ�
 ## 動作要件
 
 - Muse の環境で、カスタムスキルを置けること（スキル置き場に本スキルをフォルダごと配置する）。
-- 常設文書の置き場：エージェントの判断を方向づける原則・事実・姿勢を役割ごとに分けたファイル群（AGENTS.md、SOUL.md、USER.md、MEMORY.md 等）。役割分離の考え方は reference/allocation.md が正本です。
+- 常設文書の置き場：エージェントの判断を方向づける原則・事実・姿勢を役割ごとに分けたファイル群（AGENTS.md、SOUL.md、USER.md、MEMORY.md 等）。役割分離の考え方は references/allocation.md が正本です。
 - 定期実行の仕組み：日次・週次の定例作業を1つのタスクとして発火でき、実施条件（曜日と状態ファイル）で実施範囲を切り替えられること。
 - 公式ドキュメントの実物：判断の物差しとして、プラットフォームの公式ドキュメントをその都度読めること。
 - 状態の置き場：項目ごとの最終実施日を記録する状態ファイルを、手順（スキル）とは別の場所に置けること。
@@ -35,8 +35,8 @@ Muse の Markdown 資産（常設文書・スキル・コネクタ文書・メ�
 
 細部は環境ごとに変わるため、骨格だけを示します。各ステップの具体的な進め方は、実行する LLM が環境の実物を見て決めてください。
 
-1. **配置**：このリポジトリの内容（SKILL.md、skill.yaml、units/、reference/、scripts/）を、スキル置き場へ `markdown_maintenance` フォルダとして置く。
-2. **前提ファイルの確認**：常設文書（AGENTS.md、SOUL.md、USER.md、MEMORY.md、TOOLS.md、HEARTBEAT.md 等）が揃っているか確認する。無いファイルがある場合は、役割分離の考え方（reference/allocation.md）に沿って最小構成から作る。全てが揃っていなくても日次分は始められます。
+1. **配置**：このリポジトリの内容（SKILL.md、skill.yaml、units/、references/、scripts/）を、スキル置き場へ `markdown_maintenance` フォルダとして置く。
+2. **前提ファイルの確認**：常設文書（AGENTS.md、SOUL.md、USER.md、MEMORY.md、TOOLS.md、HEARTBEAT.md 等）が揃っているか確認する。無いファイルがある場合は、役割分離の考え方（references/allocation.md）に沿って最小構成から作る。全てが揃っていなくても日次分は始められます。
 3. **状態ファイルの初期化**：スキル外の作業領域に `audit_state.json` を作る。初期形は次のとおりで、項目は実施した単位に合わせて増えます（キーは項目名、値は最終実施日の ISO 日付。単位ごとに細かい記録を持たせたい場合はオブジェクトにします）。
 
    ```json

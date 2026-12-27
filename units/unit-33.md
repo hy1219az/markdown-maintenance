@@ -11,7 +11,7 @@
 - 過去の履歴は一切編集しない：実施記録、日次メモリの過去分、台帳の md 形（rotation-ledger.md、bastion_notes.md 等）、過去の設計・検証の記録、self_improvement の NOTES.md、goals 配下の記録類。
 - 1ファイル内に履歴部分と現行部分が混在する場合は現行部分だけを対象にする。境界の判断が割れるファイル・部分は対象外として扱い、その旨を当日の報告に残す。
 - プラットフォーム生成物（~/dreams/alignment/derived/ 等）と PROACTIVE_PREFERENCES.md（ランタイム管理）は直接編集しない。
-- skill.yaml／connector.yaml に `skill_improvement.managed: true` のある文書は、対象から除外する。内容の主たる書き手は Skill improvement ジョブであり（unit-31「プラットフォームとの分担」）、こちらで圧縮してもジョブの維持で戻り得るため、書き手の競合と労力の重なりを断つ。現行の managed はスキル9件（account_registration_password_cards／基盤運用スキル／safe_android_device_work／safe_login_attempts／box_browser_best_practices／browser_form_operations／vm_tool_installation／visual_asset_creation／token_consumption。後半5件は2026-12-27 のフラグ拡大による）、コネクタは3件（custom.cloudflare-api／custom.github-mcp／custom.google-maps。2026-12-27 のパイロット。設計は ~/workspace/goals/markdown-file-maintenance/hidden_files/platform-maintenance-shrink-design-20261227.md 第4節）。managed の指定は各文書の yaml で都度確認し、指定が増えた文書はその時点で対象から外す。先行実施で圧縮した 基盤運用スキル/SKILL.md は managed であり、今後は対象に含めない。
+- skill.yaml／connector.yaml に `skill_improvement.managed: true` のある文書は、対象から除外する。内容の主たる書き手は Skill improvement ジョブであり（unit-31「プラットフォームとの分担」）、こちらで圧縮してもジョブの維持で戻り得るため、書き手の競合と労力の重なりを断つ。現行の managed はスキル9件（アカウント登録作法のスキル／基盤運用スキル／端末操作作法のスキル／ログイン作法のスキル／box_browser_best_practices／browser_form_operations／vm_tool_installation／visual_asset_creation／使用量集計。後半5件は2026-12-27 のフラグ拡大による）、コネクタは3件（Cloudflare API のコネクタ文書／GitHub のコネクタ文書／地図のコネクタ文書。2026-12-27 のパイロット。設計は ゴールの作業置き場/markdown-file-maintenance/hidden_files/platform-maintenance-shrink-design-20261227.md 第4節）。managed の指定は各文書の yaml で都度確認し、指定が増えた文書はその時点で対象から外す。先行実施で圧縮した 基盤運用スキル/SKILL.md は managed であり、今後は対象に含めない。
 
 ### プラットフォーム自動生成との対応（圧縮基準の前提）
 【遂行：文脈／検証：なし】
@@ -45,9 +45,9 @@ wc -c ~/AGENTS.md ~/SOUL.md ~/IDENTITY.md ~/USER.md ~/MEMORY.md ~/TOOLS.md ~/PRO
 audit_state get unit-33
 audit_state set unit-33 '<その回の unit-33 記録の JSON>'
 ```
-- あわせて、当週分の実施報告と日次ログから、実施報告の3項目（units/unit-22.md）を拾い、種別ごとの実施件数、聞き返し件数と総回数、手戻り件数と帰属項目別の内訳（「割れた」件数と「具体性以外」への帰属を含む）、別経路・中止の件数、種別Cの未記録件数を、状態ファイル（audit_state.json）の unit-33 の記録へ構造化して残す。拾い上げに失敗した週は欠損週として記録し、翌週の回で前週分を拾い直す。率の出し方（累積30件までは件数と事例のみ、以降は adjusted Wald 法の95%信頼区間を併記）と改訂条件への接続は references/writing.md「具体性の基準」の「定量的な測り方」が正本。3項目の記録が4週連続で残らなかった場合は、集計と κ 測定を止め、その旨と理由を報告する（巻き戻し条件。正本は設計 ~/workspace/goals/markdown-file-maintenance/hidden_files/concreteness-measurement-design-20261223.md）。
+- あわせて、当週分の実施報告と日次ログから、実施報告の3項目（units/unit-22.md）を拾い、種別ごとの実施件数、聞き返し件数と総回数、手戻り件数と帰属項目別の内訳（「割れた」件数と「具体性以外」への帰属を含む）、別経路・中止の件数、種別Cの未記録件数を、状態ファイル（audit_state.json）の unit-33 の記録へ構造化して残す。拾い上げに失敗した週は欠損週として記録し、翌週の回で前週分を拾い直す。率の出し方（累積30件までは件数と事例のみ、以降は adjusted Wald 法の95%信頼区間を併記）と改訂条件への接続は references/writing.md「具体性の基準」の「定量的な測り方」が正本。3項目の記録が4週連続で残らなかった場合は、集計と κ 測定を止め、その旨と理由を報告する（巻き戻し条件。正本は設計 ゴールの作業置き場/markdown-file-maintenance/hidden_files/concreteness-measurement-design-20261223.md）。
 - 検出件数が増えていれば、書く時の作法が効いていない兆候として当日の報告に出す。
-- あわせて、コマンド正規形について、scripts/md_write_check.py／scripts/md_audit_scan.py の COMMAND-FORM-CANDIDATE の件数と、当週の DIC 第1層の是正適用件数・未是正件数を unit-33 の記録へ残す。あわせて規則の照合を行う：command_form.py の kind 一覧（`rules` の出力）と短縮化計画の規則見出し（A1・A2・A3・B1・B2）を突き合わせ、`rules --check-plan` で計画の規則節ハッシュを突き合わせる。不一致があれば是正適用を止めて当日の報告に出す（是正適用の段そのものにも適用冒頭の前段ゲートがある。references/audit-two-layer.md が正本）。あわせて、前提ゲート（短縮化の実施完了）の充足状態を記録へ残す（判定方法は設計 ~/workspace/goals/markdown-file-maintenance/hidden_files/command-form-mechanism-design-20261225.md の前提条件節が正本）。実行は次の呼び出し形で行う：
+- あわせて、コマンド正規形について、scripts/md_write_check.py／scripts/md_audit_scan.py の COMMAND-FORM-CANDIDATE の件数と、当週の DIC 第1層の是正適用件数・未是正件数を unit-33 の記録へ残す。あわせて規則の照合を行う：command_form.py の kind 一覧（`rules` の出力）と短縮化計画の規則見出し（A1・A2・A3・B1・B2）を突き合わせ、`rules --check-plan` で計画の規則節ハッシュを突き合わせる。不一致があれば是正適用を止めて当日の報告に出す（是正適用の段そのものにも適用冒頭の前段ゲートがある。references/audit-two-layer.md が正本）。あわせて、前提ゲート（短縮化の実施完了）の充足状態を記録へ残す（判定方法は設計 ゴールの作業置き場/markdown-file-maintenance/hidden_files/command-form-mechanism-design-20261225.md の前提条件節が正本）。実行は次の呼び出し形で行う：
 
 ```bash
 ~/workspace/custom-skills/markdown_maintenance/scripts/command_form.py rules

@@ -29,7 +29,7 @@ audit_state touch-layer1 --processed <その回の処理件数>
 
 ### 手順
 【遂行：文脈／検証：見張り台帳と状態ファイルの記録を介したunit-14の日曜監査（週次）／範囲：検証する：台帳更新がwatch_items.py経由であることと処理件数の記録／検証しない：項目ごとの処理判断の妥当性】
-1. scan は門番が最大3時間に1回機械実行済みである（日次の鮮度確認項目と spool 滞留項目の決定的な生成。本手順では実行しない）
+1. scan は門番が最大3時間に1回機械実行済みである（spool 滞留項目の決定的な生成。本手順では実行しない）。cf-watch-freshness の日次生成は2026-12-27に停止した（鮮度確認は HEARTBEAT チェックリストへ移行。設計は ~/workspace/goals/markdown-file-maintenance/hidden_files/platform-maintenance-shrink-design-20261227.md 第1節）
 2. `~/workspace/watch-consolidation-20261217/system-watch/watch_items.py due` を実行し、due 配列を確認する。due が空なら無報告で終了する
 3. due の各項目について、順序どおりに次を行う：
    a. `~/workspace/watch-consolidation-20261217/system-watch/watch_items.py start <id>` を実行する
@@ -154,7 +154,7 @@ audit_state set layer1.reminder '<更新後の reminder 全体の JSON>'
 手順：
 1. tracking.list を取得し、Status が active の項目に絞る。上限は100件で次ページ（offset）を返すため、次ページがある限り全件を取得してから絞る
 2. 最終更新から7日を超えた項目を列挙する
-3. 項目ごとに、上記「他トラック照合」と同じ仕分け（解消済み／他トラックで対応中／未対応）を行う。解消済みなのに active で残っているものは書き戻し漏れとして、照合結果を reason に書いて閉じる（閉じる時の作法は markdown_maintenance reference/parallel-context.md の「完了条件・証拠・受理検査」節）
+3. 項目ごとに、上記「他トラック照合」と同じ仕分け（解消済み／他トラックで対応中／未対応）を行う。解消済みなのに active で残っているものは書き戻し漏れとして、照合結果を reason に書いて閉じる（閉じる時の作法は markdown_maintenance references/parallel-context.md の「完了条件・証拠・受理検査」節）
 4. 未対応のものは、担当トラックの実施側へ未実施として回す
 5. 報告：未対応と確定した件数と対象を、その回の報告へ出す。該当が無い回は報告しない
 
@@ -165,6 +165,7 @@ audit_state set layer1.reminder '<更新後の reminder 全体の JSON>'
 1. 対象一覧の照合：見張り（滞留チェックと起動時チェック）の対象一覧を、実構成（実在する滞留の置き場、フック、常駐ユニット、復旧用の収載ファイル）と実物で突き合わせ、漏れと残骸を検出する
 2. 到着途絶の検出：各レーンの最終到着を確認し、そのレーンの通常の到着間隔に照らして長期間（目安2日以上）新規到着が無いレーンを、生産者の生死確認の対象として上げる
 3. 残置物の棚卸し：消費者が引退した滞留ディレクトリ、フックのスクリプト置き場内の .bak ファイル等、フック周辺の残置を洗い出す
+4. cf-watch の鮮度確認（暫定の二重化）：bridge_api.py status の watch／hiroba の最終実行時刻を読み、想定周期から大きく遅れていないかを確認する（鮮度解釈は項目仕様 items/item-cf-watch-freshness.md が正本）。遅れている場合は watch_items.py add --category cf-watch-freshness で台帳へ記録し、本単位の通常の仕分けに乗せる。正常なら何もしない。本項目は、鮮度確認の移行先である HEARTBEAT 側で追加項目に当たる異常の表面化が実績で確認されたら外す（確認の判定は unit-31 の実施で行い、外す際は本項目を削除して報告に含める）
 
 境界：常駐プロセスの watchdog 監督対象への収載漏れは unit-19（週次）が担い、本観点は見張り側の対象一覧と実構成の照合を担う。cron ジョブの鮮度監査は unit-17 が担い、フック・見張りは本観点が担う。
 

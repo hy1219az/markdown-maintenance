@@ -1,9 +1,9 @@
 ## 追加：カスタムスキルの棚卸しと修復／削除
 【遂行：文脈／検証：unit-14の日曜監査の照合型（週次ローテーション）／範囲：検証する：対象列挙マニフェストの生成と機械層の走査の実施／検証しない：修復と削除の判定の妥当性】
 スキルは SKILL.md（mdファイル）であるため、そのメンテナンスも本タスクが担い手となる（新しいタスクは作らない）。日曜の回に第2部とあわせて実施する。対象・検出観点・処置の手順の正本はreference/audit-guide.md（スキル監査）に移設したので、本タスクでは同 Part の手順に従って実施し、ここには重複して書かない。実施方法：監査はスキルごとにエージェントを割り当てて並行で進める。
-実施方法（二層化）：Part 9 のスキル監査も2層で実施する。共通部分（第1層（機械）の対象列挙と走査と実行列、所在の存在確認の代替、第2層（エージェント）の割り当て方、判断の分担）は reference/audit-two-layer.md が正本であり、本単位では同ファイルに従って実施し、ここには対象固有の部分だけを置く。
+実施方法（二層化）：Part 9 のスキル監査も2層で実施する。共通部分（第1層（機械）の対象列挙と走査と実行列、所在の存在確認の代替、第2層（エージェント）の割り当て方、判断の分担）は references/audit-two-layer.md が正本であり、本単位では同ファイルに従って実施し、ここには対象固有の部分だけを置く。
 対象固有の部分：第2層（エージェント）は、フラグの立ったスキルと、判断が本体の観点（陳腐化の内容判定、不要の判定、統廃合・情報の被り・共通化の正本決定）だけに割り当てる。なお参照切れ候補はパスの実在までであり、節名への参照の実在は拾えないため、counter_evidence_review のチェックリストが markdown_maintenance の各 reference の節を指す参照については、その節の実在を本単位の実施時にスポットで確認する。managed なスキルは従来どおり鮮度のスポットチェックのみとし、二層化の対象にもしない（Skill improvement ジョブとの分担の維持。同ジョブの対象は managed なファイルの内容維持であり、本単位の監査方法とは重ならない）。完全性の担保は unit-14 の照合型（カテゴリ4が照合対象の週はフラグの有無にかかわらず全量を読む）に従う。
-対象の線引き：背景の Skill improvement ジョブが維持する managed なスキル4件（account_registration_password_cards／基盤運用スキル／safe_android_device_work／safe_login_attempts）は棚卸しの対象から外し、鮮度のスポットチェックのみとする。本単位の棚卸し・修復／削除の判定は、managed でないスキルに集中する。managed の指定が増減したら、その時点でこの線引きを読み替える。
+対象の線引き：背景の Skill improvement ジョブが維持する managed なスキル9件（account_registration_password_cards／基盤運用スキル／safe_android_device_work／safe_login_attempts／box_browser_best_practices／browser_form_operations／vm_tool_installation／visual_asset_creation／token_consumption。後半5件は2026-12-27 のフラグ拡大による。設計は ~/workspace/goals/markdown-file-maintenance/hidden_files/platform-maintenance-shrink-design-20261227.md 第4節）は棚卸しの対象から外し、鮮度のスポットチェックのみとする。本単位の棚卸し・修復／削除の判定は、managed でないスキルに集中する。managed の指定が増減したら、その時点でこの線引きを読み替える（指定の実在は各 skill.yaml で都度確認する）。
 
 ## 追加：統廃合の点検
 スキル／コネクタの統廃合（役割の重なりの統合と、使われていないものの退役）の点検を、本単位・unit-18 の実施とあわせて日曜の回に行う。観点・手順・完了条件の正本はreference/audit-guide.md「統廃合の点検」に置くので、本タスクでは同節の手順に従って実施し、ここには重複して書かない。

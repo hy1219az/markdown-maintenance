@@ -30,6 +30,8 @@
 
 重点方式とする。対象カテゴリ（units/unit-14.md のカテゴリ1〜10）を週替わりで1つ深く当たり、残りのカテゴリはその週の変更分のみ浅く見る。ローテーションの現在位置は状態ファイル（audit_state.json）に `viewpoint19_focus` として記録し、10週で一巡させる。
 
+プラットフォーム保持文書（MEMORY.md、USER.md、~/memory/topics/、~/memory/people/・groups、ALIGNMENT_SYNTHESIS.md、skill_improvement.managed な文書）のカテゴリでは、重点週でも読み対象を、対象ジョブの最新の NOTES の直近変更分と日次ログの訂正材料に限る（2026-12-27 の縮小。設計は ~/workspace/goals/markdown-file-maintenance/hidden_files/platform-maintenance-shrink-design-20261227.md 第5節）。ただし distractor 級（現行の顔をした旧決定）の疑いがある場合は、例外として実物を読む。
+
 ## 処置
 【遂行：文脈／検証：なし】
 

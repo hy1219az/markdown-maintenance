@@ -53,6 +53,20 @@
     関門ではなく評価軸は0への近さ）との差を報告する。超過は報告のみで、
     終了コードには影響しない（A6 維持の門番。数え方は2層のうち①常設）
 
+  - メモリ仕分けの関門部品（2026-12-26 追加。設計
+    memory-allocation-revision-design-20261226 第4節）: MEMORY.md 編集の
+    書き込み関門（memory_allocation_gate: 追加・変更される項目への種別
+    タグ T0〜T6 の必須化と、T0／T1／T5 の項目の拒否。md_edit.py が
+    ~/MEMORY.md の編集で使う）と、混入候補の表層抽出
+    （memory_allocation_suspects: followup_scan.py の
+    memory_allocation_suspect 信号が使う。パターンは allocation.md
+    付録A が正本）。本スクリプト単独の検査項目には含めない。
+  - 場面ポインタの表層抽出（2026-12-27 追加。設計
+    pointer-allocation-design-20261227 要素2・要素3）:
+    scene_pointer_suspects が、同じ memory_allocation_suspect 信号の
+    理由コード scene_pointer 用の候補抽出を担う（Detail Files 節の
+    メモリ系でない指す先と、Facts／Preferences の強い形のみ。
+    書き込み時点の阻止には使わない）。
   - コマンド正規形（2026-12-25 追加。設計 command-form-mechanism-design
     -20261225 の実施単位3）: command_form.py で文書内のコマンドの形の検出を
     出す。COMMAND-FORM-CANDIDATE として報告のみとし、終了コードには影響
@@ -291,6 +305,191 @@ def check_candidates(raw: str, path: str = "") -> list:
             findings.append({"line": line_no, "kind": "memory-form",
                              "match": f"文の数={line.count('。')}",
                              "text": line.strip()[:100]})
+    return findings
+
+
+# --- メモリ仕分け（allocation）判定テストの関門と表層パターン ---
+# 設計正本: memory-allocation-revision-design-20261226.md 第2節・第4節・
+# 付録A。判定テスト T0〜T6 の定義文は references/allocation.md が正本。
+# ここに置くのは (1) md_edit.py が MEMORY.md 編集で使う書き込み関門と、
+# (2) 関門と followup_scan.py の検知信号（memory_allocation_suspect）で
+# 共通に使う表層パターンである。パターンは判定の補助であり、最終判定は
+# テストの定義文で行う。関門が担保するのはタグの形式（必須・値の範囲）と
+# T0／T1 の拒否であり、タグ付けの判定そのものの正しさは担保しない
+# （判定の誤りは検知信号と DIC の判断点で拾う）。
+
+ALLOC_TESTS = ("T0", "T1", "T2", "T3", "T4", "T5", "T6")
+# T0／T1／T5 に当たった項目の行き先（拒否時に返す案内）
+ALLOC_DESTINATIONS = {
+    "T0": "書かない（システム側が正本を持つ。正本へのポインタのみ、"
+          "毎ターン要る場合だけ可）",
+    "T1": "MEMORY.md には書かない（許可・先回りの範囲は先回り設定へ、"
+          "手順・ルールは所有スキル／コネクタ文書へ）",
+    "T5": "日次ログ／トピックファイルへ移管する（MEMORY.md には残さない）",
+}
+
+# 付録A の表層パターンの初版（退避62件と実例からの抽出。allocation.md
+# 付録A が正本で、本リストはその写し。育てる場合は両方を揃える）
+ALLOC_T1_PATTERNS = (
+    "してよい", "を優先", "範囲は", "は対象外", "廃止",
+    "のみ行う", "に限る", "しない",
+)
+ALLOC_T0_PATTERNS = (
+    "許可済み", "登録済み",
+)
+
+
+def _item_lines(raw: str) -> list:
+    return [ln for ln in raw.splitlines() if ln.startswith("- ")]
+
+
+def memory_allocation_gate(old_raw: str, new_raw: str, tags) -> list:
+    """MEMORY.md 編集の仕分け関門（md_edit.py から使う）。
+
+    追加・変更される項目（新内容に現れて旧内容に無い「- 」行）には、
+    出現順に種別タグ（当たったテスト番号 T0〜T6）が必須であり、タグが
+    T0／T1／T5 の項目は書き込みを拒否して行き先を返す。削除だけの編集
+    （追加・変更される項目が無い場合）はタグを要求しない。
+    戻り値: 問題の文字列のリスト（空なら通過）。
+    """
+    from collections import Counter
+    old_counts = Counter(_item_lines(old_raw))
+    added = []
+    for ln in _item_lines(new_raw):
+        if old_counts.get(ln, 0) > 0:
+            old_counts[ln] -= 1
+        else:
+            added.append(ln)
+    problems = []
+    if not added:
+        return problems
+    tags = list(tags) if tags else []
+    if len(tags) != len(added):
+        problems.append(
+            "MEMORY.md へ追加・変更される項目には種別タグ（T0〜T6）が必須"
+            f"（追加・変更 {len(added)} 件／タグ {len(tags)} 件）。"
+            "references/allocation.md の判定テストを固定順に適用し、"
+            "--alloc-tag で項目の出現順に付けること")
+        return problems
+    for tag, ln in zip(tags, added):
+        if tag not in ALLOC_TESTS:
+            problems.append(f"種別タグが範囲外: {tag}（T0〜T6 のいずれか）")
+        elif tag in ALLOC_DESTINATIONS:
+            problems.append(
+                f"{tag} の項目は MEMORY.md へ書き込まない: {ln.strip()[:60]}"
+                f" → 行き先: {ALLOC_DESTINATIONS[tag]}")
+    return problems
+
+
+def memory_allocation_suspects(raw: str) -> list:
+    """MEMORY.md の項目のうち T0／T1 の表層パターンを含むものを返す。
+
+    followup_scan.py の memory_allocation_suspect 信号が使う候補抽出。
+    表層判定のため誤検知・見逃しを含み、種別の確定は DIC の判断点が担う。
+    dict: line/kind（T0 または T1）/pattern/text を返す。
+    """
+    findings = []
+    for line_no, line in enumerate(raw.splitlines(), 1):
+        if not line.startswith("- "):
+            continue
+        hit = None
+        for pat in ALLOC_T1_PATTERNS:
+            if pat in line:
+                hit = ("T1", pat)
+                break
+        if hit is None:
+            for pat in ALLOC_T0_PATTERNS:
+                if pat in line:
+                    hit = ("T0", pat)
+                    break
+        if hit is not None:
+            findings.append({"line": line_no, "kind": hit[0],
+                             "pattern": hit[1], "text": line.strip()[:100]})
+    return findings
+
+
+# 場面ポインタ（T6-b）の表層抽出に使うメモリ系の所在（allocation.md の
+# T6 下位判定の段1の列挙のうち、パス形で機械判定できる範囲）
+MEMORY_SYSTEM_PREFIXES = ("~/memory/", "~/dreams/alignment/topics/")
+# Facts／Preferences の強い形で場面ポインタとみなす指す先の目印
+SCENE_STRONG_MARKERS = ("GOAL.md", "tools-reference")
+# 「正本」の言明として数えない否定形（「正本ではない」等。参照実在検査が
+# 「存在しない」明記のパスを対象外にするのと同じ扱い）
+SEIHON_NEG_SUFFIXES = ("ではない", "でない", "の言明なし", "とはしない",
+                       "にしない", "ではありません")
+
+
+def _has_seihon_assertion(line: str) -> bool:
+    """行に「正本」の言明（否定形でない出現）があるかを返す。"""
+    idx = line.find("正本")
+    while idx != -1:
+        rest = line[idx + 2:idx + 10]
+        if not any(rest.startswith(s) for s in SEIHON_NEG_SUFFIXES):
+            return True
+        idx = line.find("正本", idx + 1)
+    return False
+
+
+def _pointer_targets(line: str) -> list:
+    """行中の ~/ パス参照を出現順に返す（表層抽出用）。"""
+    return [_clean_ref(m.group(0)) for m in ABS_PATH_RE.finditer(line)]
+
+
+def scene_pointer_suspects(raw: str) -> list:
+    """MEMORY.md の場面ポインタ（T6-b）混入候補の表層抽出。
+
+    設計 pointer-allocation-design-20261227.md 要素2・要素3。
+    followup_scan.py の memory_allocation_suspect 信号（理由コード
+    scene_pointer）が使う候補抽出であり、書き込み時点の阻止には
+    使わない（注入点2＝監査側の候補抽出の材料という位置づけ）。
+    抽出条件は、判定基準（allocation.md の T6 下位判定）の段1・段2の
+    機械化できる部分そのものとする：
+      (a) Detail Files 節の行のうち、最初の指す先がメモリ系の所在
+          （~/memory/ 配下、~/dreams/alignment/topics/）でないもの
+      (b) Facts／Preferences 節の行のうち、メモリ系でない指す先を
+          「正本」として指す強い形（GOAL.md／tools-reference への言及、
+          またはスキル・コネクタ文書へのパス＋「正本」の言明）
+    段1で確定する残置行（メモリ系へのポインタ）は抽出対象に含めない
+    （正当な残置が毎回候補に上がり続ける形にしないため）。Facts 内の
+    弱い形（「正本」の言明を伴わない埋め込みポインタ）は抽出対象外
+    （設計 要素3 の限界の明記どおり）。表層判定のため誤検知・見逃しを
+    含み、種別の確定は DIC の判断点が担う。
+    dict: line/kind（"scene_pointer"）/pattern/text を返す。
+    """
+    findings = []
+    section = ""
+    for line_no, line in enumerate(raw.splitlines(), 1):
+        hm = HEADING_RE.match(line)
+        if hm:
+            section = hm.group(1).replace("**", "").replace("`", "").strip()
+            continue
+        if not line.startswith("- "):
+            continue
+        targets = _pointer_targets(line)
+        if section == "Detail Files":
+            if targets and not targets[0].startswith(MEMORY_SYSTEM_PREFIXES):
+                findings.append({
+                    "line": line_no, "kind": "scene_pointer",
+                    "pattern": "(a) Detail Files の指す先がメモリ系でない: "
+                               + targets[0],
+                    "text": line.strip()[:100]})
+        elif section in ("Facts", "Preferences"):
+            if not _has_seihon_assertion(line):
+                continue
+            strong = [m for m in SCENE_STRONG_MARKERS if m in line]
+            doc_targets = [t for t in targets
+                           if not t.startswith(MEMORY_SYSTEM_PREFIXES)
+                           and ("/custom-skills/" in t
+                                or "/custom-connectors/" in t
+                                or t.endswith("SKILL.md")
+                                or t.endswith("CONNECTOR.md"))]
+            if strong or doc_targets:
+                findings.append({
+                    "line": line_no, "kind": "scene_pointer",
+                    "pattern": "(b) Facts／Preferences でメモリ系でない"
+                               "指す先を正本として指す強い形: "
+                               + "、".join(strong + doc_targets),
+                    "text": line.strip()[:100]})
     return findings
 
 

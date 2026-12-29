@@ -11,8 +11,11 @@
 - 合算型の指標（出典が複数に分かれるもの）は、指標定義の定める出典を全て合算する
 - 未計測の明示：記録列が無い・記録の正本が無い・週次で数えられる記録が無い等の理由で数えられない指標は、推計で埋めず、未計測と理由付きで明示する
 - ルーティン稼働は cron実行履歴から run件数（定期／手動を分ける）と status内訳を数え、「run成功件数（成果の保証ではない）」と正直にラベルする
+- 外部の枠組みとの対応（F30）：指標は目標・問いから導き解釈モデルを同行させる物差しは GQM（Basili, Caldiera & Rombach, "The Goal Question Metric Approach", Encyclopedia of Software Engineering, 1994）へ接続する。ラベル付けの具体形は当方の形として残る
 - 機械照合の結果（ドリフト等）は、機械可読な正本（照合結果ファイル）から、対象数と内訳の両方を出す
 - 状態記録から数える指標（発信・投稿の件数等）は、その運用の状態記録から数え、自動分と手動分が区別できれば分けて併記する
 
+
+管理体制 SLI（P4、定義の正本は references/followup-and-enumeration-definitions.md の G50）：本単位の回に ~/workspace/custom-skills/markdown_maintenance/scripts/regime_sli.py を実行し、生成物（regime_sli_last.json）を更新する。派遣 export が古い場合は、muse.db から窓内（直近7日間）の agent.subagent_spawns を manifest 付きで再 export してから実行する。閾値超過（breaches）と計測不能（unmeasurable）は、その回の報告へ指標ごとに含める。閾値超過時の扱いは G50 の事前合意（修復を新規作業より優先する。既存原則の再確認）に従う 【遂行：機械／検証：対象スクリプトの実走】
 
 報告は1メッセージにまとめ、指標ごとに1行＋出典を付ける。読み取り専用の操作だけで完結させること（使う読み取りは承認が要らないものだけとする）。

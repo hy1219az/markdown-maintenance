@@ -1,4 +1,4 @@
-<!-- command-shortnames: audit_state=~/workspace/custom-skills/markdown_maintenance/scripts/audit_state.py -->
+<!-- command-shortnames: audit_state=委譲実行（device.invoke で gadget-notify の system.run を呼び "python3 ~/workspace/custom-skills/markdown_maintenance/scripts/audit_state.py <引数>" を実行する。VM 上のローカル版は実行しない。到達不可時はフォールバックせず失敗として扱う） -->
 ## 日次単位：トークン消費の都度実測と自タスク系統の記録、速度異常の日次検知
 【遂行：文脈／検証：unit-14の日曜監査（週次）／範囲：検証する：自タスク系統の記録の有無と鮮度（audit_state の unit-12 self_lineage_history）／検証しない：都度実測の集計の細部／候補：機械化】
 
@@ -80,6 +80,14 @@ WHERE spawn_id IN (<spawn_id群>);
 照合項目（形のみ）：(1) 開始パックのマーカー（「開始パック」、または1行形の「目的」＋「正規経路」の両方） (2) 完了条件の記載 (3) 割り当て行（R番号） (4) 正本化キーワードを含む派遣における裏取り状態欄の有無（分母は is_canonical の件数）。
 
 出力：項目ごとの充足率（分子・分母の件数を必ず添える）と、欠落した spawn の child_agent_id の列挙を報告に含める。
+
+### 派遣文の形の全件監査（週次。2026-12-29 追加）
+
+設計の正本：~/workspace/dispatch-template-enforcement-plan-20261229.md 第3.3節。標本照合（上の段）が形の傾向を測るのに対し、本段は決定的監査ツール `~/workspace/tools/dispatch_form_audit.py` で母集団の全件を分類する観点。分類は (a) 検査済み逐語送信（本文 sha256 が dispatch_draft.py の検査記録と一致し、検査記録の時刻が spawn より前） (b) 形は合格（検査器の必須欄検査と段B の参照形検査に合格） (c) 違反（理由つき）の3値であり、あわせて ~/hooks/definitions/*.json の定義照合（[tpl] 形のピン照合、[lane]／[procedure] ポインタの参照先の実在、生本文の drift 検出）を行う。定義照合は gadget 側の発火ピン（gadget-notify の ~/gates/config.json の各 gate prompt と ~/vm-fire/fire.py の [tpl] 行）も対象に含む（2026-12-29 接続。テンプレート版上げ時に VM 定義だけが付け替わり gadget 側ピンが旧版に残って発火が fail-closed で落ちた事故の再発防止）。
+
+入力と手順：muse.db の agent.subagent_spawns から直近7日間の全件（child_depth 1・2、prompt 非NULL、長さの下限なし）を、child_agent_id／parent_agent_id／prompt／created_at／child_depth の5列で JSONL へ書き出す（行上限に合わせて created_at の窓を区切って連結する）。書き出しの先頭行には必ずマニフェスト行を置く：{"type":"manifest","total_in_db":<窓内の全件数（書き出しと同じ条件の COUNT）>,"exported_at":<書き出し時刻 ISO>,"window_start":<窓の開始>,"window_end":<窓の終了>}。マニフェスト行が無い・件数が DB の全件数と一致しない・書き出しが26時間を超えて古い場合、監査ツールは母集団不完全として ok=False を返す（設計の正本：~/workspace/coverage-by-derivation-design-20261229.md §2.1。母集団の完全性は書き出し側の自己申告でなくマニフェストと DB 件数の照合で担保する）。あわせて gadget 側スナップショットを取得する：gadget-notify へ device の system.run で ~/gates/config.json の各 gate の prompt と ~/vm-fire/fire.py の [tpl] 行を {"source","name","prompt"} の配列 JSON として抽出し、`~/workspace/tools/gadget-defs-snapshot.json` へ保存する（取得できない場合はその旨を集計不能の一部として明記し、監査は --gadget-defs を指したまま実行して snapshot missing の drift として表面化させる）。書き出した JSONL と スナップショットを入力に監査ツール（--gadget-defs ~/workspace/tools/gadget-defs-snapshot.json）を実行し、分類ごとの件数と充足率（(a)＋(b) の割合）、違反の child_agent_id と理由の要約、定義照合の drift 件数（VM 定義・gadget 側の内訳つき）を、本単位の週次報告へ併記する。読めない場合の扱いは標本照合と同じ（率を出さず「集計不能（入力の喪失）」と明記する）。あわせて、宛先照合用スナップショット（~/workspace/tools/gadget-destinations-snapshot.json。gates／relay／vmfire の名前→session_id とホスト側フック定義写しの delivery の固定抽出）も同じ往復で取得し直す（取得の作法は ~/workspace/tools/destination_check.py の docstring が正本）。あわせて、発火成否照合用スナップショット（~/workspace/tools/gadget-fired-snapshot.json）も同じ往復で取得し直す：gadget-notify へ device の system.run でホスト側の tools/gadget_fired_extract.py を実行し、stdout の JSON へ generated_at を付けて保存する（VM 側の源は ~/workspace/tools/gadget_fired_extract.py で、取得の作法は ~/workspace/tools/firing_delivery_check.py の docstring が正本）【遂行：機械／検証：対象スクリプトの実走】
+
+位置づけ：充足率は段B 移行条件 (iii) の置き換え後の運用指標であり、2027-01-31 までは毎週の値を並べて観測する（同日が迂回ルート R1／R2／R3／R6 の見直し期限）。違反の個別の派遣への差し戻しはしない（標本照合と同じ）。
 
 ### 索引発火の標本照合（週次。2026-12-27 追加）
 

@@ -1,4 +1,4 @@
-<!-- command-shortnames: audit_state=~/workspace/custom-skills/markdown_maintenance/scripts/audit_state.py -->
+<!-- command-shortnames: audit_state=委譲実行（device.invoke で gadget-notify の system.run を呼び "python3 ~/workspace/custom-skills/markdown_maintenance/scripts/audit_state.py <引数>" を実行する。VM 上のローカル版は実行しない。到達不可時はフォールバックせず失敗として扱う） -->
 ## 実施条件（発火と実施の分岐）
 【遂行：文脈／検証：なし／候補：機械化】
 
@@ -18,6 +18,7 @@ audit_state touch-memory
 audit_state touch-unit <unit-id>
 audit_state verify
 ```
+
 - メモリ中間回（kind=memory）は、層2のうちメモリ関連の単位だけを日中に先行実施する回である（設計は hidden_files/memory-cycle-12h-design-20261226.md、2026-12-26 実施）。対象は LINE 記憶候補の日次抽出（unit-02）→メモリ日次棚卸し（unit-03）→第1部（unit-04 と追加群）の順とし、対象範囲の漏れ点検・フィードプロンプト日次メンテナンス・トークン消費の都度実測と自タスク系統の記録・未機械化の検知と週次・月次分は含めない。発火条件は門番が機械判定する：状態ファイルの `memory_midday.last_run` と `layer2.last_run` がいずれも当日でなく、時刻が 09:00 以降 20:00 未満であり、層2が発火済み・未完了でなく、中間回 wake の再発火抑制（4.5時間）が効いていないことの論理積。層2が due の回は層2を優先し、中間回が実行中の間は層2の発火を次回 poll へ送る（対向ガード）。実施したら `memory_midday.last_run` を当日に更新する（`audit_state touch-memory`。層2キーは更新しない）。中間回が明文化・訂正した件数は当日の日次ログへ記録する（周期の妥当性はこの件数の実測で判断する）。中間回の対象のうち unit-03 分は unit-03 の差分形（対象を事実の種類と NOTES の未完了分に限る形）に従い、中間回の縮小は unit-03 の縮小に連動する（発火条件・対象単位の構成は変えない。2026-12-27 の縮小。設計は hidden_files/platform-maintenance-shrink-design-20261227.md 第2節）
 - 層2の実施順序は、対象範囲の漏れ点検→LINE 記憶候補の日次抽出→メモリ日次棚卸し→第1部→フィードプロンプト日次メンテナンス→トークン消費の都度実測と自タスク系統の記録→未機械化の繰り返し作業の検知と自律実装の順とする（対象範囲の漏れ点検は、他単位の入力になる記録の健全性を最初に担保するため先頭に置く。LINE 記憶候補は第1部が消費する入力であり、メモリ日次棚卸しの結果は当日の日次ログへ記録され、そのまま同日の第1部の入力になる。未機械化の繰り返し作業の検知と自律実装は、当日の記録が全て揃い、他単位の実施結果まで含めて繰り返しを判定できるため後段に置く）。システムの異常の仕分けは層1が全発火で担うため、層2の順序には含めない（層2の回でも層1として先に実施される）。
 - 週次監査分は日曜の層2の回だけ実施する。
@@ -42,3 +43,4 @@ audit_state verify
 - 発火層は門番フック2本（dic-layer1-gate／dic-layer1-gate-maint）へ移行済みである（2026-12-24 に cron `daily-maintenance` を削除。設計は dic-cron-exit-design-20261224.md、反証レビュー通過済み）。時計はフック runner の poll（60秒）であり、門番が due を機械判定して、残余・棚卸し・層2・メモリ中間回の wake だけを起こす。scan と followup_scan の機械実行も門番側へ寄せた。
 - イベント起点で既に動いている分：ドリフト・異常の検知（フック類、GitHub スナップショット同期後のドリフト照合等）は検知時点で台帳側へ記録され、門番の残余 wake と棚卸し wake が処理する形で接続している。検知から処理までの遅れは、poll 間隔と wake の抑制間隔（残余3時間・層2の再 wake 4.5時間）の範囲に収まる。
 - 残る時刻起点の分は棚卸しスロット（08:05／20:05）と scan の制御間隔（3時間）であり、いずれも門番の状態ファイル（~/hooks/state/dic-layer1-gate.json）で管理する。
+- 本 DIC の棚卸し系（unit-13 の仕分け・棚卸しと followup_scan）は、イベント駆動における定期リコンシリエーションとして位置づける（parallel-context.md「待ち方（イベント駆動）」節）。ポーリング排除の対象として扱わない。

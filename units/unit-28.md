@@ -11,15 +11,15 @@
 | 公式ドキュメントの基準（文書の大きさ・再構成・保持の形） | Muse 公式ドキュメント（~/docs/、特に self_improvement.md） | 第1部・第2部全体、unit-18 | 文書の構成と保持の適合 |
 | context rot／distractor | Chroma 技術レポート「Context Rot」（2025） | unit-27 | 推論ノイズの検出 |
 | context engineering（注意の予算、just-in-time 取得） | Anthropic 技術記事「Effective context engineering for AI agents」（2025） | unit-27 | 文脈に何を持たせるかの判断 |
-| context poisoning／confusion | Drew Breunig「How Long Contexts Fail」（2025） | unit-27 | ノイズの失敗分類 |
+| 失敗分類4種（poisoning／distraction／confusion／clash） | Drew Breunig「How Long Contexts Fail」（2025） | unit-27 | ノイズの失敗分類 |
 | SSOT／ADR の superseded 状態 | ドキュメント管理の確立した実践 | unit-27、AGENTS.md の差し替え作法 | 正本の一元化と旧決定の扱い |
 | toil の定義（6属性） | Google SRE Book 第5章「Eliminating Toil」 | references/audit-guide.md（機械化監査） | 機械化候補の判定 |
 | ソフトウェア進化の法則（第2・第7法則） | Lehman & Belady（1974〜1996） | unit-14 | 監査の根拠、複雑性の増大の検出 |
 | ソフトウェアの老化（理由の喪失） | Parnas（1994） | unit-04 | 決定の理由の引き継ぎ |
-| ドキュメントの4分類 | Diátaxis | unit-18、references/audit-guide.md（スキル監査） | 文書の型の混在の検出 |
-| データ品質の4次元 | Wang & Strong（1996） | unit-03 | メモリ照合の観点 |
+| ドキュメントの4分類 | Diátaxis | unit-18、unit-14（観点31）、references/audit-guide.md（スキル監査） | 文書の型の混在の検出 |
+| データ品質の4観点（原典の次元から選定） | Wang & Strong（1996。原典は4カテゴリ・15次元） | unit-03 | メモリ照合の観点 |
 | 記憶の想起スコア（新しさ・重要性・関連性） | Park et al.「Generative Agents」（2023） | unit-04 | 残す／詳細へ寄せる選別 |
-| 完了の定義・検証の作法 | デジタル庁ガイドブック DS-930 | 作業全般（AGENTS.md、references/audit-guide.md「検証の作法」） | 完了と検証の判定 |
+| 完了の定義・検証の作法 | デジタル庁ガイドブック DS-930（1.0版、2026-12-17公表） | 作業全般（完了判定の実装は units/unit-22.md の完了判定。AGENTS.md・references/audit-guide.md「検証の作法」 への明示参照は無し＝2026-12-28棚卸し確認） | 完了と検証の判定 |
 | 検査・査読の検出率の分布 | Briand et al. 1998 の分布（Dodd の編纂経由） | counter_evidence_review | 通過の意味づけ（検出率が限定的であることの根拠） |
 | 経路間の失敗の相関 | Knight & Leveson 1986 | counter_evidence_review | 格付け（複数経路の一致を独立した裏付けとして数えない） |
 | レビュー実験の結果（盲検・複数経路の実測） | 当方の実測実験 experiment-20261221（~/workspace/llm-cli-review/） | counter_evidence_review | 盲検と複数経路の作法の根拠 |
